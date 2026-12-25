@@ -1,17 +1,135 @@
 // En az 8 karakterlik bir şifre yazın. Banka ya da e-posta şifrenizi kullanmayın.
 var SIFRE = "";
 
+var KLASOR = "Okul Panosu Fotoğrafları";
+var SEKMELER = {
+  "Duyurular": ["Duyuru", "İlk gün", "Son gün"],
+  "Nöbet": ["Gün", "Nöbet yeri", "Öğretmen"],
+  "Fotoğraflar": ["Bağlantı", "Açıklama", "İlk gün", "Son gün"],
+  "Zil": ["Ad", "Başlangıç", "Bitiş"],
+  "Ayarlar": ["Ayar", "Değer"]
+};
+var ILK_ZIL = [["Hazırlık", "09:00", "09:10"], ["1. ders", "09:10", "09:50"], ["2. ders", "10:05", "10:45"],
+  ["3. ders", "11:05", "11:45"], ["4. ders", "12:00", "12:40"], ["5. ders", "13:10", "13:50"], ["6. ders", "14:05", "14:45"]];
+
+// Televizyon buradan okur.
 function doGet(e) {
-  var gelen = String((e && e.parameter && e.parameter.sifre) || "");
-  var sonuc = {};
-  if (SIFRE.length < 8 || gelen !== SIFRE) {
-    sonuc.hata = "sifre";
-  } else {
-    var tablo = SpreadsheetApp.getActiveSpreadsheet();
-    ["Ayarlar", "Zil", "Nöbet", "Duyurular", "Fotoğraflar"].forEach(function (ad) {
-      var sayfa = tablo.getSheetByName(ad);
-      if (sayfa) sonuc[ad] = sayfa.getDataRange().getDisplayValues();
-    });
+  var p = (e && e.parameter) || {};
+  if (!sifreDogru(p.sifre)) return yanit({ hata: "sifre" });
+  if (p.foto) {
+    var dosya = panoFotosu(String(p.foto));
+    return yanit(dosya ? { veri: Utilities.base64Encode(dosya.getBlob().getBytes()) } : { hata: "yok" });
   }
-  return ContentService.createTextOutput(JSON.stringify(sonuc)).setMimeType(ContentService.MimeType.JSON);
+  return yanit(hepsi());
+}
+
+// Düzenleme uygulaması buraya yazar.
+function doPost(e) {
+  var i;
+  try { i = JSON.parse(e.postData.contents); } catch (x) { return yanit({ hata: "istek" }); }
+  if (!i || !sifreDogru(i.sifre)) return yanit({ hata: "sifre" });
+  var kilit = LockService.getScriptLock();
+  if (!kilit.tryLock(20000)) return yanit({ hata: "mesgul" });
+  try {
+    var hata = uygula(i);
+    SpreadsheetApp.flush();
+    return yanit(hata ? { hata: hata } : hepsi());
+  } finally {
+    kilit.releaseLock();
+  }
+}
+
+function uygula(i) {
+  if (i.islem === "oku") return "";
+  if (!SEKMELER.hasOwnProperty(i.sekme)) return "istek";
+  var s = sayfa(i.sekme), n = SEKMELER[i.sekme].length, foto = i.sekme === "Fotoğraflar";
+  if (i.islem === "ekle") {
+    var yeni = satir(i.yeni, n);
+    if (foto) {
+      if (typeof i.veri !== "string" || !i.veri || i.veri.length > 8000000) return "istek";
+      var blob = Utilities.newBlob(Utilities.base64Decode(i.veri), "image/jpeg", "pano-" + new Date().getTime() + ".jpg");
+      yeni[0] = "https://drive.google.com/file/d/" + klasor().createFile(blob).getId() + "/view";
+    }
+    yaz(s, s.getLastRow() + 1, yeni);
+    return "";
+  }
+  // Satır eski içeriğiyle aranır: iki öğretmen aynı anda çalışırsa yanlış satır değişmez.
+  var no = bul(s, satir(i.eski, n), n);
+  if (!no) return "degismis";
+  if (i.islem === "sil") {
+    if (foto) {
+      var m = /\/d\/([\w-]+)/.exec(i.eski[0]), d = m && panoFotosu(m[1]);
+      if (d) d.setTrashed(true);
+    }
+    s.deleteRow(no);
+    return "";
+  }
+  if (i.islem === "degistir") {
+    var y = satir(i.yeni, n);
+    if (foto) y[0] = satir(i.eski, n)[0];
+    yaz(s, no, y);
+    return "";
+  }
+  return "istek";
+}
+
+function sifreDogru(gelen) {
+  if (SIFRE.length >= 8 && String(gelen || "") === SIFRE) return true;
+  Utilities.sleep(1000); // art arda şifre denemeyi yavaşlatır
+  return false;
+}
+
+function hepsi() {
+  var o = {};
+  Object.keys(SEKMELER).forEach(function (ad) { o[ad] = sayfa(ad).getDataRange().getDisplayValues(); });
+  return o;
+}
+
+// Eksik sekmeyi başlıklarıyla birlikte oluşturur.
+function sayfa(ad) {
+  var t = SpreadsheetApp.getActiveSpreadsheet(), s = t.getSheetByName(ad);
+  if (!s) {
+    s = t.insertSheet(ad);
+    yaz(s, 1, SEKMELER[ad]);
+    s.setFrozenRows(1);
+    if (ad === "Zil") ILK_ZIL.forEach(function (z, k) { yaz(s, k + 2, z); });
+    if (ad === "Ayarlar") yaz(s, 2, ["Okul adı", "Okulumuz"]);
+  }
+  return s;
+}
+
+function satir(a, n) {
+  var r = [];
+  for (var k = 0; k < n; k++) r.push(String(a && a[k] != null ? a[k] : "").trim().slice(0, 1000));
+  return r;
+}
+
+function yaz(s, no, r) {
+  if (no > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 1);
+  // Baştaki boşluk, "=" ile başlayan yazının formül sayılmasını önler.
+  s.getRange(no, 1, 1, r.length).setNumberFormat("@").setValues([r.map(function (x) { return /^[=+]/.test(x) ? " " + x : x; })]);
+}
+
+function bul(s, eski, n) {
+  var v = s.getDataRange().getDisplayValues();
+  for (var k = 1; k < v.length; k++) if (satir(v[k], n).join("\u0001") === eski.join("\u0001")) return k + 1;
+  return 0;
+}
+
+function klasor() {
+  var k = DriveApp.getFoldersByName(KLASOR);
+  return k.hasNext() ? k.next() : DriveApp.createFolder(KLASOR);
+}
+
+// Yalnızca pano klasöründeki dosyaları verir; Drive'daki başka dosyalara ulaşılamaz.
+function panoFotosu(id) {
+  try {
+    var d = DriveApp.getFileById(id), u = d.getParents(), k = klasor().getId();
+    while (u.hasNext()) if (u.next().getId() === k) return d;
+  } catch (x) {}
+  return null;
+}
+
+function yanit(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }

@@ -1,18 +1,17 @@
 # Okul Panosu
 
-Okuldaki Android televizyon için dijital pano: saat, zile kalan süre, nöbetçi öğretmenler, duyurular ve fotoğraflar.
+İki Android uygulaması:
 
-- `assets/`: pano ekranı. Tarayıcıda `index.html` açılarak denenebilir.
-- `src/`: Android uygulaması. Google E-Tablo'yu 5 dakikada bir okur, son bilgileri cihazda saklar.
-- `okul-panosu-tablosu.xlsx`: öğretmenlerin dolduracağı tablonun şablonu.
-- `derle.sh`: APK'yı `build/` içine üretir.
+- **Okul Panosu** (`okul-panosu.apk`): televizyonda açık durur. Saat, zile kalan süre, nöbetçiler, duyurular, fotoğraflar.
+- **Pano Düzenle** (`pano-duzenle.apk`): öğretmenler telefondan şifreyle panoyu düzenler.
+
+Bilgiler okulun Google E-Tablosu'nda durur; iki uygulama ona `tablo-kodu.gs` üzerinden, şifreyle ulaşır.
 
 ## Kurulum
-1. Şablonu Google Drive'a yükleyip E-Tablolar ile açın, **Dosya > Google E-Tablolar olarak kaydet** deyin.
-2. **Paylaş** bölümünden öğretmenleri *Düzenleyen* yapın, genel erişimi *Kısıtlanmış* bırakın.
-   Tabloda **Uzantılar > Apps Script**'i açıp `tablo-kodu.gs` içeriğini yapıştırın, `SIFRE` satırını doldurun.
-   **Dağıt > Yeni dağıtım > Web uygulaması** (*Yürüten: Ben*, *Erişimi olanlar: Herkes*) ile `/exec` adresini alın.
-3. APK'yı USB bellekle televizyona kurun.
-4. Kumandada **Tamam** tuşuna basıp `/exec` adresini ve şifreyi girin.
+1. Boş bir Google E-Tablo açın. Kimseyle paylaşmanız gerekmez.
+2. **Uzantılar > Apps Script**'e `tablo-kodu.gs` içeriğini yapıştırın, `SIFRE` satırını doldurun, kaydedin.
+3. **Dağıt > Yeni dağıtım > Web uygulaması**: *Yürüten: Ben*, *Erişimi olanlar: Herkes*. `/exec` ile biten adresi alın.
+4. APK'ları kurun, adresi ve şifreyi girin (televizyonda **Tamam** tuşuyla).
 
-Tablo bağlantısı, şifre ve imza dosyası bu depoya konmamalıdır; depo herkese açıktır.
+`./derle.sh` iki APK'yı `build/` içine üretir; `ADRES=... ./derle.sh` adresi içlerine gömer.
+Adres, şifre ve imza dosyası bu depoya konmamalıdır; depo herkese açıktır.

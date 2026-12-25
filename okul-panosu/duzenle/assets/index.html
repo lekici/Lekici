@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Pano düzenle</title>
+<meta name="claude:search" content="Öğretmenlerin okul panosunu telefondan düzenlediği uygulamanın önizlemesi. Şifreyle girilir; duyuru, nöbetçi öğretmen, fotoğraf, zil saati ve okul adı eklenir, değiştirilir, silinir.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-ext-600-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:Lexend;font-weight:500;src:url(fonts/lexend-latin-500-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Lexend;font-weight:500;src:url(fonts/lexend-latin-ext-500-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:Lexend;font-weight:700;src:url(fonts/lexend-latin-700-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Lexend;font-weight:700;src:url(fonts/lexend-latin-ext-700-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#EDF3F1;color:#12292C;font:500 16px/1.45 Lexend,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Fredoka,sans-serif;font-weight:600;line-height:1.15;margin:0}
+p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:48px;padding:10px 18px;border-radius:12px;border:2px solid #0B4A4F;background:#fff;color:#0B4A4F;font-weight:700;cursor:pointer}
+button.ana{background:#0B4A4F;color:#fff}
+button.sil{border-color:#B3261E;color:#B3261E}
+button.sil.emin{background:#B3261E;color:#fff}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid #E09E00;outline-offset:2px}
+label{display:block;font-weight:700;margin-bottom:14px}
+label small{font-weight:500}
+input,textarea,select{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px 12px;border:2px solid #9DB3B0;border-radius:12px;background:#fff;font-weight:500;font-size:16px}
+textarea{min-height:110px;resize:vertical}
+.dar{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+#giris{min-height:100vh;background:#0B4A4F;color:#fff}
+#giris .dar{padding-top:14vh;max-width:420px}
+#giris h1{font-size:40px;margin-bottom:8px}
+#giris p{margin-bottom:26px}
+#giris input{color:#12292C;border-color:#fff}
+#giris button{width:100%;background:#FFC531;border-color:#FFC531;color:#1F1A05}
+#giris .hatirla{display:flex;align-items:center;font-weight:500}
+#giris .hatirla input{width:24px;min-height:24px;height:24px;margin:0 10px 0 0}
+#giris button.metin{background:transparent;border-color:transparent;color:#fff;font-weight:500;text-decoration:underline;margin-top:8px}
+#girisHata{min-height:24px;font-weight:700;color:#FFC531}
+header{background:#0B4A4F;color:#fff}
+header .dar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+header h1{font-size:24px}
+header button{border-color:#fff;background:transparent;color:#fff}
+nav{position:sticky;top:0;z-index:2;background:#0B4A4F;overflow-x:auto;white-space:nowrap;padding:0 10px 10px;text-align:center}
+nav button{border:0;background:transparent;color:#fff;font-weight:500;padding:8px 12px}
+nav button[aria-pressed=true]{background:#FFC531;color:#1F1A05;font-weight:700}
+#liste h3{font-size:20px;margin:22px 0 8px}
+.oge{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.oge div{min-width:0;padding-right:12px;overflow-wrap:anywhere}
+.oge b{display:block}
+.oge button{flex:none}
+.ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ust h2{font-size:28px}
+.dugme{display:flex;flex-wrap:wrap}
+.dugme button{margin:0 10px 10px 0}
+#onizle{max-width:100%;max-height:260px;border-radius:12px;display:block;margin-bottom:14px}
+#mesaj{position:fixed;left:16px;right:16px;bottom:18px;max-width:608px;margin:0 auto;padding:14px 16px;border-radius:12px;background:#12292C;color:#fff;font-weight:700;z-index:5}
+#mesaj.hata{background:#B3261E}
+</style></head><body>
+<section id="giris" hidden><form class="dar" id="gForm">
+<h1>Pano Düzenle</h1><p>Okul panosunu değiştirmek için şifreyi girin.</p>
+<label id="adresKutu">Pano adresi<input id="gAdres" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/…/exec"></label>
+<label>Şifre<input id="gSifre" type="password" autocomplete="off"></label>
+<label class="hatirla"><input id="gHatirla" type="checkbox">Bu telefonda hatırla</label>
+<div id="girisHata" role="alert"></div>
+<button id="gGir">Giriş yap</button>
+<button type="button" class="metin" id="gDegis">Pano adresini değiştir</button>
+</form></section>
+<section id="uyg" hidden>
+<header><div class="dar"><h1>Pano Düzenle</h1><button id="cikis">Çıkış</button></div></header>
+<nav id="nav"></nav>
+<div class="dar"><p id="demo" hidden>Bu bir önizleme. Değişiklikler kaydedilmez.</p><div id="liste"></div><form id="form" hidden></form></div>
+</section>
+<div id="mesaj" role="status" hidden></div>
+<script src="duzenle.js"></script>
+</body></html>

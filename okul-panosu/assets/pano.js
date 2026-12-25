@@ -21,23 +21,15 @@ function simdi(){var d=new Date(Date.now()+108e5),s=d.getUTCHours()*3600+d.getUT
  if(deneme){s=dk(deneme)*60+d.getUTCSeconds();if(g===0||g===6)g=1;}
  return{s:s,g:g,gun:d.getUTCDate(),ay:d.getUTCMonth(),yil:d.getUTCFullYear()};}
 
-/* ---- E-Tablo ---- */
-function csv(t){var r=[],s=[],h="",q=false,i,c;if(t instanceof Array)return t;t=String(t||"").replace(/^\uFEFF/,"");
- for(i=0;i<t.length;i++){c=t.charAt(i);
-  if(q){if(c==='"'){if(t.charAt(i+1)==='"'){h+='"';i++;}else q=false;}else h+=c;}
-  else if(c==='"')q=true;else if(c===","){s.push(h);h="";}
-  else if(c==="\n"){s.push(h);r.push(s);s=[];h="";}else if(c!=="\r")h+=c;}
- if(h||s.length){s.push(h);r.push(s);}
- return r.map(function(x){return x.map(function(y){return y.trim();});});}
-/* Google, adı bulunamayan sekme yerine ilk sekmeyi yollar; başlık bu yüzden denetlenir. */
-function sekme(t,basliklar){var r=csv(t),b=r.shift()||[],i;
+/* ---- Tablodan gelen bilgiler ---- */
+function sekme(t,basliklar){if(!(t instanceof Array))return null;var r=t.map(function(x){return x.map(function(y){return String(y).trim();});}),b=r.shift()||[],i;
  for(i=0;i<basliklar.length;i++)if((b[i]||"").toLocaleLowerCase("tr")!==basliklar[i].toLocaleLowerCase("tr"))return null;
  return r.filter(function(x){return x.join("")!=="";});}
 function tarihNo(s){var m=/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/.exec(s||"");if(m)return +m[3]*1e4+ +m[2]*100+ +m[1];
  m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?+m[1]*1e4+ +m[2]*100+ +m[3]:0;}
 function gecerli(x,a){var n=simdi(),b=n.yil*1e4+(n.ay+1)*100+n.gun,i=tarihNo(x[a]),j=tarihNo(x[a+1]);return(!i||b>=i)&&(!j||b<=j);}
 function foto(u){var m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*?id=)([\w-]{15,})/.exec(u);
- if(m)return"https://drive.google.com/thumbnail?id="+m[1]+"&sz=w1600";return/^https:\/\//.test(u)?u:"";}
+ if(m)return window.Pano&&window.Pano.foto?window.Pano.foto(m[1]):"";return/^https:\/\//.test(u)?u:"";}
 function veriAl(o){
  var a=sekme(o.Ayarlar,["Ayar","Değer"]),z=sekme(o.Zil,["Ad","Başlangıç","Bitiş"]),n=sekme(o["Nöbet"],["Gün","Nöbet yeri","Öğretmen"]),
   d=sekme(o.Duyurular,["Duyuru","İlk gün","Son gün"]),f=sekme(o["Fotoğraflar"],["Bağlantı","Açıklama","İlk gün","Son gün"]);

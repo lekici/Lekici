@@ -11,23 +11,25 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.text.InputType;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.net.URLEncoder;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.json.JSONArray;
 import org.json.JSONObject;
+import tr.okul.ortak.Ag;
 
-/** Panoyu tam ekran gösterir; E-Tablo'yu 5 dakikada bir okuyup son hâlini cihazda saklar. */
+/** Panoyu tam ekran gösterir; bilgileri 5 dakikada bir okuyup son hâlini cihazda saklar. */
 public class MainActivity extends Activity {
-    private static final String[] SEKMELER = {"Ayarlar", "Zil", "Nöbet", "Duyurular", "Fotoğraflar"};
     private static final long ARALIK = 5 * 60 * 1000L;
     private WebView web;
     private SharedPreferences kayit;
@@ -51,6 +53,7 @@ public class MainActivity extends Activity {
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setUseWideViewPort(true);
         web.getSettings().setTextZoom(100);
+        web.getSettings().setAllowFileAccess(true);
         web.setVerticalScrollBarEnabled(false);
         web.setHorizontalScrollBarEnabled(false);
         web.setWebViewClient(new WebViewClient() {
@@ -149,31 +152,28 @@ public class MainActivity extends Activity {
     }
 
     private void indir() {
-        final String adres = tablo();
-        if (adres.isEmpty() || calisiyor) return;
-        final boolean sifreli = adres.matches("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec");
+        final String adres = Ag.adres(tablo());
+        if (tablo().isEmpty() || calisiyor) return;
+        if (adres.isEmpty()) { durum = "Pano bağlantısı hatalı. Kumandada Tamam'a basıp düzeltin."; haber(); return; }
+        final String kaynak = tablo();
         final String parola = sifre();
-        Matcher m = Pattern.compile("(?:/d/|/s/|^)([A-Za-z0-9_-]{30,})").matcher(adres);
-        if (!m.find()) { durum = "Pano bağlantısı hatalı. Kumandada Tamam'a basıp düzeltin."; haber(); return; }
-        final String kimlik = m.group(1);
         calisiyor = true;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
-                    JSONObject o = new JSONObject();
-                    if (sifreli) {
-                        o = new JSONObject(oku(adres + "?sifre=" + URLEncoder.encode(parola, "UTF-8"), "json"));
-                        if (o.has("hata")) {
-                            durum = "Pano şifresi yanlış. Kumandada Tamam'a basıp düzeltin.";
-                            return;
-                        }
-                    } else for (String s : SEKMELER) o.put(s, oku("https://docs.google.com/spreadsheets/d/" + kimlik
-                        + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + URLEncoder.encode(s, "UTF-8"), "csv"));
-                    if (adres.equals(tablo())) kayit.edit().putString("veri", o.toString()).apply();
+                    String u = adres + "?sifre=" + URLEncoder.encode(parola, "UTF-8");
+                    JSONObject o = new JSONObject(Ag.iste(u, null));
+                    if (o.has("hata")) {
+                        durum = "Pano şifresi yanlış. Kumandada Tamam'a basıp düzeltin.";
+                        return;
+                    }
+                    if (!kaynak.equals(tablo())) return;
+                    kayit.edit().putString("veri", o.toString()).apply();
                     durum = "";
+                    haber();
+                    fotolar(o.optJSONArray("Fotoğraflar"), u);
                 } catch (SecurityException e) {
-                    durum = sifreli ? "Tablo okunamadı. Apps Script dağıtımında erişimi \"Herkes\" yapın."
-                        : "E-Tablo okunamadı. Paylaşımı \"Bağlantıya sahip olan herkes: Görüntüleyen\" yapın.";
+                    durum = "Bilgiler okunamadı. Apps Script dağıtımında erişimi \"Herkes\" yapın.";
                 } catch (Exception e) {
                     durum = "İnternete ulaşılamıyor. Son alınan bilgiler gösteriliyor.";
                 } finally {
@@ -184,27 +184,30 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private static String oku(String u, String beklenen) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
-        try {
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(20000);
-            c.setUseCaches(false);
-            int kod = c.getResponseCode();
-            String tur = c.getContentType();
-            if (kod == 401 || kod == 403 || kod == 404 || (kod == 200 && (tur == null || !tur.contains(beklenen)))) throw new SecurityException();
-            if (kod != 200) throw new java.io.IOException("HTTP " + kod);
-            InputStream g = c.getInputStream();
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] t = new byte[8192];
-            int n;
-            while ((n = g.read(t)) > 0) {
-                b.write(t, 0, n);
-                if (b.size() > 2000000) throw new java.io.IOException("çok büyük");
-            }
-            return b.toString("UTF-8");
-        } finally {
-            c.disconnect();
+    private File klasor() {
+        File k = new File(getFilesDir(), "foto");
+        k.mkdirs();
+        return k;
+    }
+
+    /** Listedeki fotoğrafları cihaza indirir, listeden çıkanları siler. */
+    private void fotolar(JSONArray liste, String u) throws Exception {
+        Set<String> gerekli = new HashSet<String>();
+        for (int i = 1; liste != null && i < liste.length(); i++) {
+            Matcher m = Pattern.compile("drive\\.google\\.com/file/d/([\\w-]{15,})").matcher(liste.getJSONArray(i).optString(0));
+            if (m.find()) gerekli.add(m.group(1));
+        }
+        File[] eski = klasor().listFiles();
+        if (eski != null) for (File f : eski) if (!gerekli.contains(f.getName())) f.delete();
+        for (String id : gerekli) {
+            File f = new File(klasor(), id);
+            if (f.exists()) continue;
+            String veri = new JSONObject(Ag.iste(u + "&foto=" + id, null)).optString("veri");
+            if (veri.isEmpty()) continue;
+            File gecici = new File(klasor(), id + ".tmp");
+            FileOutputStream c = new FileOutputStream(gecici);
+            try { c.write(Base64.decode(veri, Base64.DEFAULT)); } finally { c.close(); }
+            gecici.renameTo(f);
         }
     }
 
@@ -218,6 +221,11 @@ public class MainActivity extends Activity {
 
     private class Kopru {
         @JavascriptInterface public String veri() { return kayit.getString("veri", ""); }
+        @JavascriptInterface public String foto(String id) {
+            if (!id.matches("[\\w-]+")) return "";
+            File f = new File(klasor(), id);
+            return f.exists() ? "file://" + f.getAbsolutePath() : "";
+        }
         @JavascriptInterface public String durum() { return durum; }
     }
 }
