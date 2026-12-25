@@ -13,5 +13,10 @@ Bilgiler okulun Google E-Tablosu'nda durur; iki uygulama ona `tablo-kodu.gs` üz
 3. **Dağıt > Yeni dağıtım > Web uygulaması**: *Yürüten: Ben*, *Erişimi olanlar: Herkes*. `/exec` ile biten adresi alın.
 4. APK'ları kurun, adresi ve şifreyi girin (televizyonda **Tamam** tuşuyla).
 
+## Güncelleme
+1. İki `AndroidManifest.xml` içinde `versionCode` ve `versionName` değerini bir artırın, aynı imza dosyasıyla derleyin.
+2. APK'ları `okul-panosu-N.apk` ve `pano-duzenle-N.apk` adıyla (N = `versionCode`) Drive'daki **Okul Panosu Güncelleme** klasörüne koyun.
+3. Uygulamalar yeni sürümü bulur; kurulum cihazda onaylanır.
+
 `./derle.sh` iki APK'yı `build/` içine üretir; `ADRES=... ./derle.sh` adresi içlerine gömer.
 Adres, şifre ve imza dosyası bu depoya konmamalıdır; depo herkese açıktır.

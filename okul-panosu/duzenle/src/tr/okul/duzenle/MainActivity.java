@@ -10,8 +10,10 @@ import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.net.URLEncoder;
 import org.json.JSONObject;
 import tr.okul.ortak.Ag;
+import tr.okul.ortak.Guncelle;
 
 /** Öğretmenlerin panoyu şifreyle düzenlediği telefon uygulaması. */
 public class MainActivity extends Activity {
@@ -76,6 +78,20 @@ public class MainActivity extends Activity {
             return true;
         }
         @JavascriptInterface public void sifreYaz(String s) { kayit.edit().putString("sifre", s).apply(); }
+        @JavascriptInterface public int surum() { return Guncelle.surum(MainActivity.this); }
+        @JavascriptInterface public void guncelle(final String sifre) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        Guncelle.baslat(MainActivity.this, adres() + "?apk=duzenle&sifre=" + URLEncoder.encode(sifre, "UTF-8"), new Guncelle.Bildir() {
+                            @Override public void yaz(String m) {
+                                if (!isDestroyed()) web.evaluateJavascript("guncelMesaj(" + JSONObject.quote(m) + ")", null);
+                            }
+                        });
+                    } catch (java.io.UnsupportedEncodingException e) { throw new RuntimeException(e); }
+                }
+            });
+        }
         @JavascriptInterface public void gonder(final int no, final String govde) {
             final String a = adres();
             new Thread(new Runnable() {

@@ -2,6 +2,8 @@
 var SIFRE = "";
 
 var KLASOR = "Okul Panosu Fotoğrafları";
+var GUNCELLEME = "Okul Panosu Güncelleme"; // yeni APK'lar bu Drive klasörüne konur
+var APK = { pano: "okul-panosu", duzenle: "pano-duzenle" };
 var SEKMELER = {
   "Duyurular": ["Duyuru", "İlk gün", "Son gün"],
   "Nöbet": ["Gün", "Nöbet yeri", "Öğretmen"],
@@ -19,6 +21,10 @@ function doGet(e) {
   if (p.foto) {
     var dosya = panoFotosu(String(p.foto));
     return yanit(dosya ? { veri: Utilities.base64Encode(dosya.getBlob().getBytes()) } : { hata: "yok" });
+  }
+  if (p.apk) {
+    var a = enYeni(String(p.apk));
+    return yanit(a ? { veri: Utilities.base64Encode(a.dosya.getBlob().getBytes()) } : { hata: "yok" });
   }
   return yanit(hepsi());
 }
@@ -82,6 +88,10 @@ function sifreDogru(gelen) {
 function hepsi() {
   var o = {};
   Object.keys(SEKMELER).forEach(function (ad) { o[ad] = sayfa(ad).getDataRange().getDisplayValues(); });
+  o.surum = {};
+  Object.keys(APK).forEach(function (u) {
+    try { var a = enYeni(u); o.surum[u] = a ? a.no : 0; } catch (x) { o.surum[u] = 0; }
+  });
   return o;
 }
 
@@ -116,9 +126,21 @@ function bul(s, eski, n) {
   return 0;
 }
 
-function klasor() {
-  var k = DriveApp.getFoldersByName(KLASOR);
-  return k.hasNext() ? k.next() : DriveApp.createFolder(KLASOR);
+function klasor(ad) {
+  ad = ad || KLASOR;
+  var k = DriveApp.getFoldersByName(ad);
+  return k.hasNext() ? k.next() : DriveApp.createFolder(ad);
+}
+
+// Güncelleme klasöründeki en büyük numaralı dosyayı bulur: okul-panosu-5.apk, pano-duzenle-5.apk
+function enYeni(uygulama) {
+  if (!APK.hasOwnProperty(uygulama)) return null;
+  var kalip = new RegExp("^" + APK[uygulama] + "-(\\d+)(?: ?\\(\\d+\\))?\\.apk$"), f = klasor(GUNCELLEME).getFiles(), en = null;
+  while (f.hasNext()) {
+    var d = f.next(), m = kalip.exec(d.getName());
+    if (m && (!en || +m[1] > en.no)) en = { no: +m[1], dosya: d };
+  }
+  return en;
 }
 
 // Yalnızca pano klasöründeki dosyaları verir; Drive'daki başka dosyalara ulaşılamaz.

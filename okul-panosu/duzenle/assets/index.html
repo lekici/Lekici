@@ -50,6 +50,10 @@ nav button[aria-pressed=true]{background:#FFC531;color:#1F1A05;font-weight:700}
 .oge div{min-width:0;padding-right:12px;overflow-wrap:anywhere}
 .oge b{display:block}
 .oge button{flex:none}
+#yeni{display:flex;justify-content:space-between;align-items:center;background:#FFC531;color:#1F1A05;border-radius:14px;padding:12px 14px;margin-bottom:18px}
+#yeni div{min-width:0;padding-right:12px}
+#yeni b{display:block}
+#yeni button{flex:none}
 .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .ust h2{font-size:28px}
 .dugme{display:flex;flex-wrap:wrap}
@@ -70,7 +74,7 @@ nav button[aria-pressed=true]{background:#FFC531;color:#1F1A05;font-weight:700}
 <section id="uyg" hidden>
 <header><div class="dar"><h1>Pano Düzenle</h1><button id="cikis">Çıkış</button></div></header>
 <nav id="nav"></nav>
-<div class="dar"><p id="demo" hidden>Bu bir önizleme. Değişiklikler kaydedilmez.</p><div id="liste"></div><form id="form" hidden></form></div>
+<div class="dar"><div id="yeni" hidden><div><b>Yeni sürüm hazır</b><span id="yeniMetin">Kurmak için Güncelle'ye basın.</span></div><button class="ana" id="yeniKur">Güncelle</button></div><p id="demo" hidden>Bu bir önizleme. Değişiklikler kaydedilmez.</p><div id="liste"></div><form id="form" hidden></form></div>
 </section>
 <div id="mesaj" role="status" hidden></div>
 <script src="duzenle.js"></script>

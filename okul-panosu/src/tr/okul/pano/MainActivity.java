@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import tr.okul.ortak.Ag;
+import tr.okul.ortak.Guncelle;
 
 /** Panoyu tam ekran gösterir; bilgileri 5 dakikada bir okuyup son hâlini cihazda saklar. */
 public class MainActivity extends Activity {
@@ -36,6 +37,8 @@ public class MainActivity extends Activity {
     private final Handler ana = new Handler(Looper.getMainLooper());
     private volatile String durum = "";
     private volatile boolean calisiyor;
+    private volatile int yeniSurum;
+    private volatile String guncelleme = "";
 
     private final Runnable yenile = new Runnable() {
         @Override public void run() {
@@ -107,15 +110,40 @@ public class MainActivity extends Activity {
 
     /** Şifre kayıtlıysa ayarlar ancak o şifreyle açılır. */
     private void ayar() {
-        if (sifre().isEmpty()) { baglanti(); return; }
+        if (sifre().isEmpty()) { menu(); return; }
         final EditText kutu = sifreKutusu();
         new AlertDialog.Builder(this).setTitle("Pano şifresi").setView(kutu)
             .setPositiveButton("Aç", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) {
-                    if (kutu.getText().toString().trim().equals(sifre())) baglanti();
+                    if (kutu.getText().toString().trim().equals(sifre())) menu();
                     else new AlertDialog.Builder(MainActivity.this).setMessage("Şifre yanlış.").setPositiveButton("Tamam", null).show();
                 }
             }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private boolean guncellemeVar() { return yeniSurum > Guncelle.surum(this); }
+
+    /** Yeni sürüm varsa önce onu önerir, yoksa doğrudan ayarları açar. */
+    private void menu() {
+        if (!guncellemeVar()) { baglanti(); return; }
+        new AlertDialog.Builder(this).setTitle("Yeni sürüm hazır").setMessage("Şu anki sürüm: " + Guncelle.surum(this) + "\nYeni sürüm: " + yeniSurum)
+            .setPositiveButton("Güncelle", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { guncelle(); }
+            }).setNeutralButton("Ayarlar", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) { baglanti(); }
+            }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private void guncelle() {
+        try {
+            Guncelle.baslat(this, Ag.adres(tablo()) + "?apk=pano&sifre=" + URLEncoder.encode(sifre(), "UTF-8"), new Guncelle.Bildir() {
+                @Override public void yaz(String m) {
+                    guncelleme = m;
+                    haber();
+                    ana.postDelayed(new Runnable() { @Override public void run() { guncelleme = ""; haber(); } }, 60000);
+                }
+            });
+        } catch (java.io.UnsupportedEncodingException e) { throw new RuntimeException(e); }
     }
 
     private EditText sifreKutusu() {
@@ -169,6 +197,8 @@ public class MainActivity extends Activity {
                     }
                     if (!kaynak.equals(tablo())) return;
                     kayit.edit().putString("veri", o.toString()).apply();
+                    JSONObject surum = o.optJSONObject("surum");
+                    yeniSurum = surum == null ? 0 : surum.optInt("pano");
                     durum = "";
                     haber();
                     fotolar(o.optJSONArray("Fotoğraflar"), u);
@@ -226,6 +256,10 @@ public class MainActivity extends Activity {
             File f = new File(klasor(), id);
             return f.exists() ? "file://" + f.getAbsolutePath() : "";
         }
-        @JavascriptInterface public String durum() { return durum; }
+        @JavascriptInterface public String durum() {
+            if (!guncelleme.isEmpty()) return guncelleme;
+            if (!durum.isEmpty()) return durum;
+            return guncellemeVar() ? "Yeni sürüm hazır. Güncellemek için kumandada Tamam'a basın." : "";
+        }
     }
 }

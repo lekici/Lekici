@@ -50,6 +50,8 @@ $("gForm").onsubmit=function(e){e.preventDefault();
  gir(s,$("gHatirla").checked);};
 $("gDegis").onclick=function(){$("adresKutu").hidden=false;$("gAdres").value=K.adres();this.hidden=true;};
 $("cikis").onclick=girisAc;
+$("yeniKur").onclick=function(){K.guncelle(sifre);};
+window.guncelMesaj=function(m){$("yeniMetin").textContent=m;};
 
 /* ---- Liste ---- */
 Object.keys(S).forEach(function(k){var b=el("button",S[k].ad);b.onclick=function(){if(mesgul)return;acik=k;ciz();};b.setAttribute("data-k",k);$("nav").appendChild(b);});
@@ -57,6 +59,7 @@ function satirlar(k){var n=S[k].alan.length;return(V[k]||[]).slice(1).map(functi
 function ciz(){
  var s=S[acik],l=$("liste"),r=satirlar(acik),b=$("nav").children,i,u,e;
  for(i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",b[i].getAttribute("data-k")===acik);
+ $("yeni").hidden=!(K&&K.surum&&V.surum&&V.surum.duzenle>K.surum());
  $("form").hidden=true;l.hidden=false;l.innerHTML="";
  u=el("div",null,"ust");u.appendChild(el("h2",s.ad));
  if(acik!=="Ayarlar"){e=el("button","Ekle","ana");e.onclick=function(){formAc(null);};u.appendChild(e);}
