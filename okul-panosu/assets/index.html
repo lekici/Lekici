@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Okul panosu</title>
+<meta name="claude:search" content="Okul koridorundaki televizyon için dijital pano. Saati, kaçıncı derste olunduğunu, zile kalan süreyi, nöbetçi öğretmenleri, duyuruları ve fotoğrafları gösterir. Ders sırasında koyu petrol, teneffüste sarı zemine döner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-ext-600-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:Lexend;font-weight:500;src:url(fonts/lexend-latin-500-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Lexend;font-weight:500;src:url(fonts/lexend-latin-ext-500-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+@font-face{font-family:Lexend;font-weight:700;src:url(fonts/lexend-latin-700-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
+@font-face{font-family:Lexend;font-weight:700;src:url(fonts/lexend-latin-ext-700-normal.woff) format('woff');unicode-range:U+0100-0130,U+0132-0151,U+0154-02BA,U+1E00-1E9F}
+
+/* Eski televizyon tarayıcıları için: değişken, grid, gap ve clamp kullanılmadı. 1rem = ekran genişliğinin %1'i (betik ayarlar). */
+*{box-sizing:border-box}
+html{font-size:10px}
+body{margin:0;height:100vh;overflow:hidden;background:#0B4A4F;color:#fff;font-family:Lexend,sans-serif;font-weight:500;font-size:1.6rem;line-height:1.3;transition:background-color .8s,color .8s}
+h1,h2,h3,p{margin:0}
+#pano{height:100vh;display:flex;flex-direction:column;padding:2.4rem 3rem 2rem}
+header{display:flex;justify-content:space-between;align-items:baseline;flex:none}
+h1{font:600 2.7rem/1.1 Fredoka,sans-serif}
+#tarih{font-size:1.9rem}
+main{flex:1;display:flex;min-height:0;margin:1.8rem 0 1.6rem}
+#zil{flex:1 1 0;display:flex;flex-direction:column;justify-content:center;min-width:0;padding-right:2.5rem}
+#durum{font:600 5.6rem/1 Fredoka,sans-serif;color:#FFC531}
+#kalanAd{font-size:2.1rem;margin-top:2rem}
+#kalan{font:600 14rem/1 Fredoka,sans-serif;white-space:nowrap}
+#kalan.uzun{font-size:9.5rem}
+#kalan.soz{font-size:4.4rem;line-height:1.2;white-space:normal;margin-top:1rem}
+#saat{font-size:2.6rem;font-weight:700;margin-top:1.4rem}
+#sag{flex:none;width:43rem;display:flex;flex-direction:column}
+.kart{background:#fff;color:#12292C;border-radius:1.6rem;padding:1.6rem 2rem;overflow:hidden}
+.kart h2{font:600 2.2rem/1.1 Fredoka,sans-serif;margin-bottom:.8rem}
+#nobet{flex:none}
+#nobet div{display:flex;justify-content:space-between;padding:.55rem 0;border-top:.12rem solid #D8E2E0;font-size:1.8rem}
+#nobet b{font-weight:700;text-align:right;padding-left:1.5rem}
+#donen{flex:1;min-height:0;margin-top:1.4rem;background:#FFE9B0;position:relative;display:flex;flex-direction:column}
+#donen p{font-size:2.5rem;line-height:1.3;font-weight:700;overflow-wrap:break-word;word-wrap:break-word}
+#donen p.orta{font-size:2rem}
+#donen.foto{padding:0;background:#12292C}
+#donen img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain}
+#donen .alt{position:absolute;left:0;right:0;bottom:0;padding:.9rem 2rem;background:rgba(10,30,33,.85);color:#fff;font-size:1.6rem}
+#gun{flex:none;display:flex}
+#gun div{flex:1;margin-right:.7rem;font-size:1.35rem}
+#gun div:last-child{margin-right:0}
+#gun i{display:block;height:1.1rem;border-radius:1rem;background:rgba(255,255,255,.22);overflow:hidden;margin-bottom:.5rem}
+#gun i i{margin:0;background:#FFC531;width:0;border-radius:0}
+#gun b{font-weight:700}
+#gun .simdi{color:#FFC531}
+#bilgi{flex:none;font-size:1.15rem;margin-top:.9rem;min-height:1.5rem;opacity:.9}
+/* Teneffüs: ekranın rengi uzaktan fark edilsin */
+body.ara{background:#FFC531;color:#1F1A05}
+body.ara #durum{color:#1F1A05}
+body.ara #donen{background:#fff}
+body.ara #donen.foto{background:#12292C}
+body.ara #gun i{background:rgba(31,26,5,.18)}
+body.ara #gun i i{background:#0B4A4F}
+body.ara #gun .simdi{color:#1F1A05}
+/* Bilgisayar/telefon önizlemesi */
+#dene{display:none;flex:none;margin-top:1rem}
+#dene button{font:500 14px Lexend,sans-serif;min-height:44px;padding:8px 14px;margin:0 8px 8px 0;border-radius:10px;border:2px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+#dene button[aria-pressed=true]{background:#fff;color:#12292C;border-color:#fff}
+#dene button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+body.dik,body.dik #pano{height:auto;min-height:100vh;overflow:visible}
+body.dik main{display:block}
+body.dik #zil{padding:2rem 0 3rem}
+body.dik #sag{width:auto}
+body.dik #donen{min-height:26rem}
+body.dik header{display:block}
+</style></head><body>
+<div id="pano">
+<header><h1 id="okul">Okulumuz</h1><div id="tarih"></div></header>
+<main>
+<section id="zil"><div id="durum"></div><div id="kalanAd"></div><div id="kalan"></div><div id="saat"></div></section>
+<section id="sag"><div id="nobet" class="kart"></div><div id="donen" class="kart"></div></section>
+</main>
+<div id="gun"></div>
+<div id="bilgi"></div>
+<div id="dene"><button data-t="">Şu an</button><button data-t="10:30">Ders</button><button data-t="10:52">Teneffüs</button><button data-t="12:50">Öğle arası</button><button data-t="15:30">Okul sonrası</button></div>
+</div>
+<script src="pano.js"></script>
+</body></html>
