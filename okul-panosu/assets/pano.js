@@ -22,7 +22,7 @@ function simdi(){var d=new Date(Date.now()+108e5),s=d.getUTCHours()*3600+d.getUT
  return{s:s,g:g,gun:d.getUTCDate(),ay:d.getUTCMonth(),yil:d.getUTCFullYear()};}
 
 /* ---- E-Tablo ---- */
-function csv(t){var r=[],s=[],h="",q=false,i,c;t=String(t||"").replace(/^\uFEFF/,"");
+function csv(t){var r=[],s=[],h="",q=false,i,c;if(t instanceof Array)return t;t=String(t||"").replace(/^\uFEFF/,"");
  for(i=0;i<t.length;i++){c=t.charAt(i);
   if(q){if(c==='"'){if(t.charAt(i+1)==='"'){h+='"';i++;}else q=false;}else h+=c;}
   else if(c==='"')q=true;else if(c===","){s.push(h);h="";}

@@ -9,8 +9,10 @@ Okuldaki Android televizyon için dijital pano: saat, zile kalan süre, nöbetç
 
 ## Kurulum
 1. Şablonu Google Drive'a yükleyip E-Tablolar ile açın, **Dosya > Google E-Tablolar olarak kaydet** deyin.
-2. **Paylaş** bölümünden öğretmenleri *Düzenleyen* yapın, genel erişimi *Bağlantıya sahip olan herkes: Görüntüleyen* yapın.
+2. **Paylaş** bölümünden öğretmenleri *Düzenleyen* yapın, genel erişimi *Kısıtlanmış* bırakın.
+   Tabloda **Uzantılar > Apps Script**'i açıp `tablo-kodu.gs` içeriğini yapıştırın, `SIFRE` satırını doldurun.
+   **Dağıt > Yeni dağıtım > Web uygulaması** (*Yürüten: Ben*, *Erişimi olanlar: Herkes*) ile `/exec` adresini alın.
 3. APK'yı USB bellekle televizyona kurun.
-4. Kumandada **Tamam** tuşuna basıp tablonun bağlantısını girin.
+4. Kumandada **Tamam** tuşuna basıp `/exec` adresini ve şifreyi girin.
 
-Tablo bağlantısı ve imza dosyası bu depoya konmamalıdır; depo herkese açıktır.
+Tablo bağlantısı, şifre ve imza dosyası bu depoya konmamalıdır; depo herkese açıktır.

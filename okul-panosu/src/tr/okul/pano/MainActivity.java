@@ -10,10 +10,12 @@ import android.os.Looper;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.text.InputType;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
@@ -98,16 +100,47 @@ public class MainActivity extends Activity {
 
     private String tablo() { return kayit.getString("tablo", getString(R.string.tablo)); }
 
+    private String sifre() { return kayit.getString("sifre", ""); }
+
+    /** Şifre kayıtlıysa ayarlar ancak o şifreyle açılır. */
     private void ayar() {
+        if (sifre().isEmpty()) { baglanti(); return; }
+        final EditText kutu = sifreKutusu();
+        new AlertDialog.Builder(this).setTitle("Pano şifresi").setView(kutu)
+            .setPositiveButton("Aç", new DialogInterface.OnClickListener() {
+                @Override public void onClick(DialogInterface d, int w) {
+                    if (kutu.getText().toString().trim().equals(sifre())) baglanti();
+                    else new AlertDialog.Builder(MainActivity.this).setMessage("Şifre yanlış.").setPositiveButton("Tamam", null).show();
+                }
+            }).setNegativeButton("Vazgeç", null).show();
+    }
+
+    private EditText sifreKutusu() {
+        EditText k = new EditText(this);
+        k.setSingleLine(true);
+        k.setHint("Şifre");
+        k.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        return k;
+    }
+
+    private void baglanti() {
         final EditText kutu = new EditText(this);
+        final EditText kutu2 = sifreKutusu();
+        kutu2.setText(sifre());
+        LinearLayout duzen = new LinearLayout(this);
+        duzen.setOrientation(LinearLayout.VERTICAL);
+        duzen.addView(kutu);
+        duzen.addView(kutu2);
         kutu.setSingleLine(true);
-        kutu.setHint("https://docs.google.com/spreadsheets/d/...");
+        kutu.setHint("https://script.google.com/macros/s/.../exec");
         kutu.setText(tablo());
-        new AlertDialog.Builder(this).setTitle("Google E-Tablo bağlantısı").setView(kutu)
+        new AlertDialog.Builder(this).setTitle("Pano bağlantısı ve şifresi").setView(duzen)
             .setPositiveButton("Kaydet", new DialogInterface.OnClickListener() {
                 @Override public void onClick(DialogInterface d, int w) {
                     String s = kutu.getText().toString().trim();
-                    if (!s.equals(tablo())) kayit.edit().putString("tablo", s).remove("veri").apply();
+                    String p = kutu2.getText().toString().trim();
+                    if (!s.equals(tablo())) kayit.edit().remove("veri").apply();
+                    kayit.edit().putString("tablo", s).putString("sifre", p).apply();
                     durum = "";
                     web.reload();
                     indir();
@@ -118,31 +151,40 @@ public class MainActivity extends Activity {
     private void indir() {
         final String adres = tablo();
         if (adres.isEmpty() || calisiyor) return;
-        Matcher m = Pattern.compile("(?:/d/|^)([A-Za-z0-9_-]{30,})").matcher(adres);
-        if (!m.find()) { durum = "E-Tablo bağlantısı hatalı. Kumandada Tamam'a basıp düzeltin."; haber(); return; }
+        final boolean sifreli = adres.matches("https://script\\.google\\.com/macros/s/[A-Za-z0-9_-]+/exec");
+        final String parola = sifre();
+        Matcher m = Pattern.compile("(?:/d/|/s/|^)([A-Za-z0-9_-]{30,})").matcher(adres);
+        if (!m.find()) { durum = "Pano bağlantısı hatalı. Kumandada Tamam'a basıp düzeltin."; haber(); return; }
         final String kimlik = m.group(1);
         calisiyor = true;
         new Thread(new Runnable() {
             @Override public void run() {
                 try {
                     JSONObject o = new JSONObject();
-                    for (String s : SEKMELER) o.put(s, oku("https://docs.google.com/spreadsheets/d/" + kimlik
-                        + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + URLEncoder.encode(s, "UTF-8")));
+                    if (sifreli) {
+                        o = new JSONObject(oku(adres + "?sifre=" + URLEncoder.encode(parola, "UTF-8"), "json"));
+                        if (o.has("hata")) {
+                            durum = "Pano şifresi yanlış. Kumandada Tamam'a basıp düzeltin.";
+                            return;
+                        }
+                    } else for (String s : SEKMELER) o.put(s, oku("https://docs.google.com/spreadsheets/d/" + kimlik
+                        + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + URLEncoder.encode(s, "UTF-8"), "csv"));
                     if (adres.equals(tablo())) kayit.edit().putString("veri", o.toString()).apply();
                     durum = "";
                 } catch (SecurityException e) {
-                    durum = "E-Tablo okunamadı. Paylaşımı \"Bağlantıya sahip olan herkes: Görüntüleyen\" yapın.";
+                    durum = sifreli ? "Tablo okunamadı. Apps Script dağıtımında erişimi \"Herkes\" yapın."
+                        : "E-Tablo okunamadı. Paylaşımı \"Bağlantıya sahip olan herkes: Görüntüleyen\" yapın.";
                 } catch (Exception e) {
                     durum = "İnternete ulaşılamıyor. Son alınan bilgiler gösteriliyor.";
                 } finally {
                     calisiyor = false;
+                    haber();
                 }
-                haber();
             }
         }).start();
     }
 
-    private static String oku(String u) throws Exception {
+    private static String oku(String u, String beklenen) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
         try {
             c.setConnectTimeout(15000);
@@ -150,7 +192,7 @@ public class MainActivity extends Activity {
             c.setUseCaches(false);
             int kod = c.getResponseCode();
             String tur = c.getContentType();
-            if (kod == 401 || kod == 403 || kod == 404 || (kod == 200 && (tur == null || !tur.contains("csv")))) throw new SecurityException();
+            if (kod == 401 || kod == 403 || kod == 404 || (kod == 200 && (tur == null || !tur.contains(beklenen)))) throw new SecurityException();
             if (kod != 200) throw new java.io.IOException("HTTP " + kod);
             InputStream g = c.getInputStream();
             ByteArrayOutputStream b = new ByteArrayOutputStream();
