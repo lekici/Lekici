@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.text.InputType;
@@ -65,6 +66,10 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return true; }
         });
         web.addJavascriptInterface(new Kopru(), "Pano");
+        // Uzun basınca yazı seçilmesin.
+        web.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View v) { return true; }
+        });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
@@ -78,6 +83,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         ana.removeCallbacks(yenile);
+        ana.removeCallbacks(uzunBasma);
         web.onPause();
         super.onPause();
     }
@@ -92,6 +98,24 @@ public class MainActivity extends Activity {
         if (odak) getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
             | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
             | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+    }
+
+    private float basX, basY;
+    private final Runnable uzunBasma = new Runnable() {
+        @Override public void run() { ayar(); }
+    };
+
+    /** Kumandası olmayan dokunmatik cihazda ekrana 2 saniye basmak da aynı pencereyi açar. */
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            basX = e.getX();
+            basY = e.getY();
+            ana.postDelayed(uzunBasma, 2000);
+        } else if (a != MotionEvent.ACTION_MOVE || Math.hypot(e.getX() - basX, e.getY() - basY) > 40 * getResources().getDisplayMetrics().density) {
+            ana.removeCallbacks(uzunBasma);
+        }
+        return super.dispatchTouchEvent(e);
     }
 
     /** Kumandanın Tamam ya da Menü tuşu bağlantı penceresini açar. */
@@ -182,7 +206,7 @@ public class MainActivity extends Activity {
     private void indir() {
         final String adres = Ag.adres(tablo());
         if (tablo().isEmpty() || calisiyor) return;
-        if (adres.isEmpty()) { durum = "Pano bağlantısı hatalı. Kumandada Tamam'a basıp düzeltin."; haber(); return; }
+        if (adres.isEmpty()) { durum = "Pano bağlantısı hatalı. Tamam'a ya da ekrana uzun basıp düzeltin."; haber(); return; }
         final String kaynak = tablo();
         final String parola = sifre();
         calisiyor = true;
@@ -192,7 +216,7 @@ public class MainActivity extends Activity {
                     String u = adres + "?sifre=" + URLEncoder.encode(parola, "UTF-8");
                     JSONObject o = new JSONObject(Ag.iste(u, null));
                     if (o.has("hata")) {
-                        durum = "Pano şifresi yanlış. Kumandada Tamam'a basıp düzeltin.";
+                        durum = "Pano şifresi yanlış. Tamam'a ya da ekrana uzun basıp düzeltin.";
                         return;
                     }
                     if (!kaynak.equals(tablo())) return;
@@ -259,7 +283,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String durum() {
             if (!guncelleme.isEmpty()) return guncelleme;
             if (!durum.isEmpty()) return durum;
-            return guncellemeVar() ? "Yeni sürüm hazır. Güncellemek için kumandada Tamam'a basın." : "";
+            return guncellemeVar() ? "Yeni sürüm hazır. Güncellemek için Tamam'a ya da ekrana uzun basın." : "";
         }
     }
 }

@@ -11,7 +11,7 @@ Bilgiler okulun Google E-Tablosu'nda durur; iki uygulama ona `tablo-kodu.gs` üz
 1. Boş bir Google E-Tablo açın. Kimseyle paylaşmanız gerekmez.
 2. **Uzantılar > Apps Script**'e `tablo-kodu.gs` içeriğini yapıştırın, `SIFRE` satırını doldurun, kaydedin.
 3. **Dağıt > Yeni dağıtım > Web uygulaması**: *Yürüten: Ben*, *Erişimi olanlar: Herkes*. `/exec` ile biten adresi alın.
-4. APK'ları kurun, adresi ve şifreyi girin (televizyonda **Tamam** tuşuyla).
+4. APK'ları kurun, adresi ve şifreyi girin (panoda kumandanın **Tamam** tuşuyla ya da ekrana 2 saniye basarak).
 
 ## Güncelleme
 1. İki `AndroidManifest.xml` içinde `versionCode` ve `versionName` değerini bir artırın, aynı imza dosyasıyla derleyin.
