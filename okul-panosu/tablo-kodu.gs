@@ -5,11 +5,12 @@ var KLASOR = "Okul Panosu Fotoğrafları";
 var GUNCELLEME = "Okul Panosu Güncelleme"; // yeni APK'lar bu Drive klasörüne konur
 var APK = { pano: "okul-panosu", duzenle: "pano-duzenle" };
 var SEKMELER = {
-  "Duyurular": ["Duyuru", "İlk gün", "Son gün"],
+  "Duyurular": ["Duyuru", "İlk gün", "Son gün", "Başlama saati", "Bitiş saati"],
   "Nöbet": ["Gün", "Nöbet yeri", "Öğretmen"],
-  "Fotoğraflar": ["Bağlantı", "Açıklama", "İlk gün", "Son gün"],
+  "Fotoğraflar": ["Bağlantı", "Açıklama", "İlk gün", "Son gün", "Başlama saati", "Bitiş saati"],
   "Doğum günleri": ["Ad", "Sınıf", "Tarih"],
   "Zil": ["Ad", "Başlangıç", "Bitiş"],
+  "Akış": ["Sayfa", "Göster", "Süre", "Ne zaman"],
   "Ayarlar": ["Ayar", "Değer"]
 };
 var ILK_ZIL = [["Hazırlık", "09:00", "09:10"], ["1. ders", "09:10", "09:50"], ["2. ders", "10:05", "10:45"],
@@ -48,6 +49,7 @@ function doPost(e) {
 
 function uygula(i) {
   if (i.islem === "oku") return "";
+  if (i.islem === "akis") return akisYaz(i);
   if (!SEKMELER.hasOwnProperty(i.sekme)) return "istek";
   var s = sayfa(i.sekme), n = SEKMELER[i.sekme].length, foto = i.sekme === "Fotoğraflar";
   if (i.islem === "topluEkle") {
@@ -93,6 +95,21 @@ function uygula(i) {
   return "istek";
 }
 
+// Sayfa sırasını ve ekran ayarlarını birlikte yazar.
+function akisYaz(i) {
+  if (!Array.isArray(i.akis) || !i.akis.length || i.akis.length > 20 || !i.ayarlar) return "istek";
+  var s = sayfa("Akış"), a = sayfa("Ayarlar");
+  if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 4).clearContent();
+  yaz(s, 2, i.akis.map(function (r) { return satir(r, 4); }));
+  ["Geçiş", "Ekran açılış", "Ekran kapanış", "Hafta sonu"].forEach(function (ad) {
+    if (i.ayarlar[ad] == null) return;
+    var v = a.getDataRange().getDisplayValues(), no = v.length + 1;
+    for (var k = 1; k < v.length; k++) if (v[k][0].trim() === ad) no = k + 1;
+    yaz(a, no, [satir([ad, i.ayarlar[ad]], 2)]);
+  });
+  return "";
+}
+
 function sifreDogru(gelen) {
   if (SIFRE.length >= 8 && String(gelen || "") === SIFRE) return true;
   Utilities.sleep(1000); // art arda şifre denemeyi yavaşlatır
@@ -120,6 +137,8 @@ function sayfa(ad) {
     // Tabloya elle yapıştırılan tarihler de yazı olarak kalsın.
     if (ad === "Doğum günleri") s.getRange(1, 1, s.getMaxRows(), 3).setNumberFormat("@");
     if (ad === "Ayarlar") yaz(s, 2, [["Okul adı", "Okulumuz"]]);
+  } else if (s.getLastColumn() < SEKMELER[ad].length) {
+    yaz(s, 1, [SEKMELER[ad]]); // eski tabloya yeni sütun başlıklarını ekler
   }
   return s;
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Pano düzenle</title>
-<meta name="claude:search" content="Öğretmenlerin okul panosunu telefondan düzenlediği uygulamanın önizlemesi. Şifreyle girilir; duyuru, nöbetçi öğretmen, fotoğraf, doğum günü listesi, zil saati ve okul adı eklenir, değiştirilir, silinir.">
+<meta name="claude:search" content="Öğretmenlerin okul panosunu telefondan düzenlediği uygulamanın önizlemesi. Şifreyle girilir; duyuru, nöbetçi öğretmen, fotoğraf, doğum günü listesi, sayfa akışı ve zamanlaması, zil saati ve okul adı eklenir, değiştirilir, silinir.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
@@ -27,7 +27,7 @@ label{display:block;font-weight:700;margin-bottom:14px}
 label small{font-weight:500}
 input,textarea,select{display:block;width:100%;min-height:48px;margin-top:5px;padding:10px 12px;border:2px solid #9DB3B0;border-radius:12px;background:#fff;font-weight:500;font-size:16px}
 textarea{min-height:110px;resize:vertical}
-.dar{max-width:640px;margin:0 auto;padding:18px 16px 40px}
+.dar{max-width:640px;margin:0 auto;padding:18px 16px 110px}
 #giris{min-height:100vh;background:#0B4A4F;color:#fff}
 #giris .dar{padding-top:14vh;max-width:420px}
 #giris h1{font-size:40px;margin-bottom:8px}
@@ -57,6 +57,16 @@ nav button[aria-pressed=true]{background:#FFC531;color:#1F1A05;font-weight:700}
 .ust{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .ust h2{font-size:28px}
 .ust.sar{flex-wrap:wrap}.ust.sar h2{flex:1 0 100%;margin-bottom:12px}.ust.sar button{flex:1;margin-right:10px}.ust.sar button:last-child{margin-right:0}
+.sayfaAyar{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px}
+.sayfaAyar.gizli{background:#DCE6E3}
+.sayfaAyar .bas{display:flex;align-items:center;justify-content:space-between}
+.sayfaAyar .bas label{margin:0;font-size:18px}
+.sayfaAyar .bas div{flex:none;white-space:nowrap}
+.sayfaAyar .bas button{min-height:44px;padding:6px 10px;margin-left:6px;font-size:15px}
+.sayfaAyar .iki{margin-top:12px}
+.iki{display:flex}.iki label{flex:1;min-width:0;margin-bottom:0}.iki label+label{margin-left:12px}
+.iki+.sec{margin-top:16px}
+#liste h3.ara{margin:26px 0 12px}
 #ozet{margin-bottom:14px;padding:12px 14px;border-radius:12px;background:#fff}
 #ozet b{display:block}
 #ozet ul{margin:8px 0 0;padding-left:20px;max-height:220px;overflow-y:auto}
@@ -65,7 +75,7 @@ nav button[aria-pressed=true]{background:#FFC531;color:#1F1A05;font-weight:700}
 .dugme{display:flex;flex-wrap:wrap}
 .dugme button{margin:0 10px 10px 0}
 #onizle{max-width:100%;max-height:260px;border-radius:12px;display:block;margin-bottom:14px}
-#mesaj{position:fixed;left:16px;right:16px;bottom:18px;max-width:608px;margin:0 auto;padding:14px 16px;border-radius:12px;background:#12292C;color:#fff;font-weight:700;z-index:5}
+#mesaj{pointer-events:none;position:fixed;left:16px;right:16px;bottom:18px;max-width:608px;margin:0 auto;padding:14px 16px;border-radius:12px;background:#12292C;color:#fff;font-weight:700;z-index:5}
 #mesaj.hata{background:#B3261E}
 </style></head><body>
 <section id="giris" hidden><form class="dar" id="gForm">

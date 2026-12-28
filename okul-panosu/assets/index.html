@@ -24,7 +24,8 @@ h1{flex:1 1 0;min-width:0;font:600 2.7rem/1.1 Fredoka,sans-serif}
 #saat{font:600 3.6rem/1 Fredoka,sans-serif;margin-left:1.4rem}
 #kap{flex:1;position:relative;overflow:hidden;margin:0 -3rem}
 .sayfa{position:absolute;top:0;bottom:0;left:3rem;right:3rem;border-radius:2rem;overflow:hidden}
-.sayfa.akar{-webkit-transition:-webkit-transform .8s ease-in-out;transition:transform .8s ease-in-out}
+.sayfa.akar{-webkit-transition:-webkit-transform .8s ease-in-out,opacity .8s;transition:transform .8s ease-in-out,opacity .8s}
+#kapali{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#000;z-index:9}
 /* Kenar boşluğu da kayan sayfaya dahil: yüzde, kabın genişliğine göre olsun */
 .sayfa{left:0;right:0;border-left:3rem solid transparent;border-right:3rem solid transparent;border-radius:0;background-clip:padding-box}
 .sayfa h2{font:600 4rem/1.1 Fredoka,sans-serif}
@@ -92,5 +93,6 @@ body.dik .satir{font-size:2.4rem}
 <div id="ayak"><div id="bilgi"></div><div id="nokta"></div></div>
 <div id="dene"><button id="sonraki">Sonraki sayfa</button><button data-t="">Şu an</button><button data-t="10:30">Ders</button><button data-t="10:52">Teneffüs</button><button data-t="12:50">Öğle arası</button><button data-t="15:30">Okul sonrası</button></div>
 </div>
+<div id="kapali"></div>
 <script src="pano.js"></script>
 </body></html>

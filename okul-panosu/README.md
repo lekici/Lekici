@@ -3,7 +3,7 @@
 İki Android uygulaması:
 
 - **Okul Panosu** (`okul-panosu.apk`): televizyonda açık durur. Saat, zile kalan süre, nöbetçiler, doğum günleri, duyurular, fotoğraflar kayan sayfalar hâlinde.
-- **Pano Düzenle** (`pano-duzenle.apk`): öğretmenler telefondan şifreyle panoyu düzenler.
+- **Pano Düzenle** (`pano-duzenle.apk`): öğretmenler telefondan şifreyle panoyu düzenler. Sayfa sırası, süresi ve ekran saatleri **Akış** bölümündedir.
 
 Bilgiler okulun Google E-Tablosu'nda durur; iki uygulama ona `tablo-kodu.gs` üzerinden, şifreyle ulaşır.
 

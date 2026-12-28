@@ -3,11 +3,12 @@
 var GUN=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma"];
 /* a: alan adı, t: tür (yazi, uzun, gun, tarih, saat) */
 var S={
- "Duyurular":{ad:"Duyurular",bir:"Duyuru",alan:[{a:"Duyuru",t:"uzun",z:1},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"}],baslik:function(r){return r[0];},alt:function(r){return aralik(r[1],r[2]);}},
+ "Duyurular":{ad:"Duyurular",bir:"Duyuru",alan:[{a:"Duyuru",t:"uzun",z:1},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"},{a:"Başlama saati",t:"saat"},{a:"Bitiş saati",t:"saat"}],baslik:function(r){return r[0];},alt:function(r){return aralik(r[1],r[2])+saatAr(r[3],r[4]);}},
  "Nöbet":{ad:"Nöbet",bir:"Nöbet",alan:[{a:"Gün",t:"gun",z:1},{a:"Nöbet yeri",t:"yazi",z:1},{a:"Öğretmen",t:"yazi",z:1}],baslik:function(r){return r[2]||"Öğretmen yazılmadı";},alt:function(r){return r[1];}},
- "Fotoğraflar":{ad:"Fotoğraflar",bir:"Fotoğraf",alan:[null,{a:"Açıklama",t:"yazi"},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"}],baslik:function(r){return r[1]||"Açıklamasız fotoğraf";},alt:function(r){return aralik(r[2],r[3]);}},
+ "Fotoğraflar":{ad:"Fotoğraflar",bir:"Fotoğraf",alan:[null,{a:"Açıklama",t:"yazi"},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"},{a:"Başlama saati",t:"saat"},{a:"Bitiş saati",t:"saat"}],baslik:function(r){return r[1]||"Açıklamasız fotoğraf";},alt:function(r){return aralik(r[2],r[3])+saatAr(r[4],r[5]);}},
  "Doğum günleri":{ad:"Doğum günleri",bir:"Doğum günü",alan:[{a:"Ad",t:"yazi",z:1},{a:"Sınıf",t:"yazi"},{a:"Tarih",t:"gunay",z:1}],baslik:function(r){return r[0];},alt:function(r){return(r[1]?r[1]+" · ":"")+gunAy(r[2]);}},
  "Zil":{ad:"Zil saatleri",bir:"Zil",alan:[{a:"Ad",t:"yazi",z:1},{a:"Başlangıç",t:"saat",z:1},{a:"Bitiş",t:"saat",z:1}],baslik:function(r){return r[0];},alt:function(r){return r[1]+"–"+r[2];}},
+ "Akış":{ad:"Akış",alan:[]},
  "Ayarlar":{ad:"Okul",bir:"Okul adı",alan:[null,{a:"Okul adı",t:"yazi",z:1}],baslik:function(r){return r[1];},alt:function(r){return r[0];}}};
 var HATA={sifre:"Şifre yanlış.",ag:"İnternete ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.",erisim:"Panoya ulaşılamadı. Pano adresini ve dağıtım ayarını kontrol edin.",
  degismis:"Bu kaydı az önce başka biri değiştirmiş. Liste yenilendi.",mesgul:"Şu an başka biri kaydediyor. Biraz sonra yeniden deneyin.",istek:"İşlem yapılamadı."};
@@ -21,6 +22,7 @@ var ORNEK={"Duyurular":[["Duyuru","İlk gün","Son gün"],["Kütüphaneden aldı
 function $(i){return document.getElementById(i);}
 function el(t,s,c){var e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e;}
 function aralik(a,b){return a&&b?a+" – "+b:b?"Son gün: "+b:a?"İlk gün: "+a:"Süresiz";}
+function saatAr(a,b){return a&&b?" · "+a+"–"+b:a?" · "+a+" sonrası":b?" · "+b+" öncesi":"";}
 function mesaj(s,h,kal){var m=$("mesaj");m.textContent=s;m.className=h?"hata":"";m.hidden=false;clearTimeout(zaman);if(!kal)zaman=setTimeout(function(){m.hidden=true;},h?6000:2500);}
 function isoya(s){var m=/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/.exec(s||"");return m?m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2):/^\d{4}-\d\d-\d\d/.test(s||"")?s.slice(0,10):"";}
 function saatli(s){var m=/^(\d{1,2})[:.](\d\d)/.exec(s||"");return m?("0"+m[1]).slice(-2)+":"+m[2]:"";}
@@ -64,7 +66,7 @@ window.listeCoz=listeCoz;
 /* ---- Sunucu ---- */
 window.yanit=function(n,t){var f=bekle[n];delete bekle[n];var o;try{o=JSON.parse(t);}catch(e){o={hata:"erisim"};}if(f)f(o);};
 function gonder(i,f){i.sifre=sifre;if(!K)return setTimeout(function(){f(deneme(i));},150);bekle[++no]=f;K.gonder(no,JSON.stringify(i));}
-function deneme(i){var l=ORNEK[i.sekme],k;if(i.islem==="topluEkle"){if(i.yerine)l.length=1;i.yeniler.forEach(function(r){l.push(r);});}else if(i.islem==="ekle"){if(i.veri)i.yeni[0]="önizleme "+Date.now();l.push(i.yeni);}
+function deneme(i){var l=ORNEK[i.sekme],k;if(i.islem==="akis"){ORNEK["Akış"]=[["Sayfa"]].concat(i.akis);ORNEK.Ayarlar=ORNEK.Ayarlar.slice(0,2).concat(Object.keys(i.ayarlar).map(function(x){return[x,i.ayarlar[x]];}));}else if(i.islem==="topluEkle"){if(i.yerine)l.length=1;i.yeniler.forEach(function(r){l.push(r);});}else if(i.islem==="ekle"){if(i.veri)i.yeni[0]="önizleme "+Date.now();l.push(i.yeni);}
  else if(l){for(k=1;k<l.length;k++)if(l[k].join("|")===i.eski.join("|")){if(i.islem==="sil")l.splice(k,1);else l[k]=i.yeni;break;}}
  return JSON.parse(JSON.stringify(ORNEK));}
 function kaydet(i,s){
@@ -99,6 +101,7 @@ function ciz(){
  for(i=0;i<b.length;i++)b[i].setAttribute("aria-pressed",b[i].getAttribute("data-k")===acik);
  $("yeni").hidden=!(K&&K.surum&&V.surum&&V.surum.duzenle>K.surum());
  $("form").hidden=true;l.hidden=false;l.innerHTML="";
+ if(acik==="Akış"){akisCiz(l);window.scrollTo(0,0);return;}
  u=el("div",null,"ust");u.appendChild(el("h2",s.ad));
  if(acik==="Doğum günleri"){u.className="ust sar";e=el("button","Toplu ekle","ana");e.onclick=topluAc;u.appendChild(e);}
  if(acik!=="Ayarlar"){e=el("button","Ekle",acik==="Doğum günleri"?"":"ana");e.onclick=function(){formAc(null);};u.appendChild(e);}
@@ -114,6 +117,34 @@ function ciz(){
  function oge(x){var d=el("div",null,"oge"),y=el("div"),z=el("button","Düzenle");y.appendChild(el("b",s.baslik(x)));y.appendChild(el("span",s.alt(x)));z.onclick=function(){formAc(x);};d.appendChild(y);d.appendChild(z);l.appendChild(d);}
  window.scrollTo(0,0);}
 
+/* ---- Akış ve zamanlama ---- */
+var SAYFA=["Zil sayacı","Nöbetçiler","Doğum günleri","Duyurular","Fotoğraflar"],ZAMAN=["Her zaman","Derste","Teneffüste","Okul dışında"],SN=[5,8,12,15,20,30,45,60];
+function akisCiz(l){
+ var r=[],var_={},ay={},kap=el("div"),e,L,I;
+ (V["Akış"]||[]).slice(1).forEach(function(x){if(SAYFA.indexOf(x[0])<0||var_[x[0]])return;var_[x[0]]=1;r.push({ad:x[0],g:x[1]!=="Hayır",sn:parseInt(x[2],10)||12,z:ZAMAN.indexOf(x[3])<0?ZAMAN[0]:x[3]});});
+ SAYFA.forEach(function(x){if(!var_[x])r.push({ad:x,g:true,sn:12,z:ZAMAN[0]});});
+ (V.Ayarlar||[]).slice(1).forEach(function(x){ay[x[0]]=x[1];});
+ e=el("div",null,"ust");e.appendChild(el("h2","Akış"));l.appendChild(e);
+ l.appendChild(el("p","Sayfalar panoda bu sırayla döner. Kaydetmeden değişmez.","ipucu"));l.appendChild(kap);
+ function liste(){kap.innerHTML="";r.forEach(function(x,i){
+  var k=el("div",null,"sayfaAyar"+(x.g?"":" gizli")),b=el("div",null,"bas"),s=el("div",null,"iki"),c=el("label",null,"sec"),t=el("input"),d=el("div"),sn=SN.slice(),y;
+  t.type="checkbox";t.checked=x.g;t.onchange=function(){x.g=t.checked;liste();};c.appendChild(t);c.appendChild(document.createTextNode(x.ad));b.appendChild(c);
+  [["Yukarı",-1],["Aşağı",1]].forEach(function(q){var z=el("button",q[0]),j=i+q[1];z.disabled=j<0||j>=r.length;z.setAttribute("aria-label",x.ad+" "+q[0].toLocaleLowerCase("tr"));z.onclick=function(){r.splice(j,0,r.splice(i,1)[0]);liste();};d.appendChild(z);});b.appendChild(d);k.appendChild(b);
+  if(x.g){if(sn.indexOf(x.sn)<0){sn.push(x.sn);sn.sort(function(a,b){return a-b;});}
+   y=el("label","Süre");e=el("select");sn.forEach(function(v){var o=el("option",v+" saniye");o.value=v;e.appendChild(o);});e.value=x.sn;e.onchange=function(){x.sn=+this.value;};y.appendChild(e);s.appendChild(y);
+   y=el("label","Ne zaman");e=el("select");ZAMAN.forEach(function(v){e.appendChild(el("option",v));});e.value=x.z;e.onchange=function(){x.z=this.value;};y.appendChild(e);s.appendChild(y);k.appendChild(s);}
+  kap.appendChild(k);});}
+ liste();
+ l.appendChild(el("h3","Sayfa geçişi","ara"));L=el("label","Geçiş biçimi");var G=el("select");G.id="gecis";["Kayma","Solma","Geçişsiz"].forEach(function(v){G.appendChild(el("option",v));});G.value=ay["Geçiş"]||"Kayma";L.appendChild(G);l.appendChild(L);
+ l.appendChild(el("h3","Ekran saatleri","ara"));l.appendChild(el("p","Bu saatlerin dışında ekran siyah olur. Boş bırakırsanız pano hep açık kalır.","ipucu"));
+ e=el("div",null,"iki");var T=["Ekran açılış","Ekran kapanış"].map(function(a,i){L=el("label",["Açılış","Kapanış"][i]);I=el("input");I.type="time";I.id="ekran"+i;I.value=saatli(ay[a]);L.appendChild(I);e.appendChild(L);return I;});l.appendChild(e);
+ L=el("label",null,"sec");var H=el("input");H.type="checkbox";H.id="haftaSonu";H.checked=ay["Hafta sonu"]==="Kapalı";L.appendChild(H);L.appendChild(document.createTextNode("Hafta sonu ekranı kapat"));l.appendChild(L);
+ var K1=el("button","Akışı kaydet","ana");K1.id="akisKaydet";l.appendChild(K1);
+ K1.onclick=function(){
+  if(!r.some(function(x){return x.g;}))return mesaj("En az bir sayfa açık olmalı.",true);
+  if(T[0].value&&T[1].value&&T[1].value<=T[0].value)return mesaj("Kapanış saati açılıştan sonra olmalı.",true);
+  kaydet({islem:"akis",akis:r.map(function(x){return[x.ad,x.g?"Evet":"Hayır",String(x.sn),x.z];}),ayarlar:{"Geçiş":G.value,"Ekran açılış":T[0].value,"Ekran kapanış":T[1].value,"Hafta sonu":H.checked?"Kapalı":"Açık"}},"Kaydedildi. Pano 5 dakika içinde güncellenir.");};}
+
 /* ---- Form ---- */
 function formAc(eski){
  var s=S[acik],f=$("form"),g=[],d,b;foto=[];f.innerHTML="";$("liste").hidden=true;f.hidden=false;
@@ -123,7 +154,7 @@ function formAc(eski){
    if(foto[0])kucult(foto[0],function(u){O.hidden=!u;if(u)O.src=u;});};
   L.appendChild(F);f.appendChild(L);var yazi=el("p",null,"ipucu");yazi.id="fotoSayi";f.appendChild(yazi);f.appendChild(O);}
  s.alan.forEach(function(a,i){if(!a)return;var l=el("label",a.a+" "),e,v=eski?eski[i]:"";
-  if(a.t==="tarih")l.appendChild(el("small","(isteğe bağlı)"));
+  if(a.t==="tarih"||(a.t==="saat"&&!a.z))l.appendChild(el("small","(isteğe bağlı)"));
   if(a.t==="uzun")e=el("textarea");else if(a.t==="gun"){e=el("select");GUN.forEach(function(x){e.appendChild(el("option",x));});}else e=el("input");
   if(a.t==="tarih"){e.type="date";v=isoya(v);}if(a.t==="saat"){e.type="time";v=saatli(v);}
   if(a.t==="gunay"){l.appendChild(el("small","(gün.ay, örnek: 05.03)"));e.maxLength=20;}
@@ -140,6 +171,7 @@ function formAc(eski){
   if(acik==="Zil"&&y[2]<=y[1])return mesaj("Bitiş saati başlangıçtan sonra olmalı.",true);
   var p=acik==="Duyurular"?1:acik==="Fotoğraflar"?2:0;
   if(p&&y[p]&&y[p+1]&&isoya(y[p+1])<isoya(y[p]))return mesaj("Son gün, ilk günden önce olamaz.",true);
+  if(p&&y[p+2]&&y[p+3]&&y[p+3]<=y[p+2])return mesaj("Bitiş saati başlama saatinden sonra olmalı.",true);
   if(acik==="Fotoğraflar"&&!eski&&!foto.length)return mesaj("Önce bir fotoğraf seçin.",true);
   if(foto.length)return fotolariYukle(foto,y);
   var o={islem:eski?"degistir":"ekle",sekme:acik,yeni:y};if(eski)o.eski=eski;
