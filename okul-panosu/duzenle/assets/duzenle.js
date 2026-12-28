@@ -6,27 +6,65 @@ var S={
  "Duyurular":{ad:"Duyurular",bir:"Duyuru",alan:[{a:"Duyuru",t:"uzun",z:1},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"}],baslik:function(r){return r[0];},alt:function(r){return aralik(r[1],r[2]);}},
  "Nöbet":{ad:"Nöbet",bir:"Nöbet",alan:[{a:"Gün",t:"gun",z:1},{a:"Nöbet yeri",t:"yazi",z:1},{a:"Öğretmen",t:"yazi",z:1}],baslik:function(r){return r[2]||"Öğretmen yazılmadı";},alt:function(r){return r[1];}},
  "Fotoğraflar":{ad:"Fotoğraflar",bir:"Fotoğraf",alan:[null,{a:"Açıklama",t:"yazi"},{a:"İlk gün",t:"tarih"},{a:"Son gün",t:"tarih"}],baslik:function(r){return r[1]||"Açıklamasız fotoğraf";},alt:function(r){return aralik(r[2],r[3]);}},
+ "Doğum günleri":{ad:"Doğum günleri",bir:"Doğum günü",alan:[{a:"Ad",t:"yazi",z:1},{a:"Sınıf",t:"yazi"},{a:"Tarih",t:"gunay",z:1}],baslik:function(r){return r[0];},alt:function(r){return(r[1]?r[1]+" · ":"")+gunAy(r[2]);}},
  "Zil":{ad:"Zil saatleri",bir:"Zil",alan:[{a:"Ad",t:"yazi",z:1},{a:"Başlangıç",t:"saat",z:1},{a:"Bitiş",t:"saat",z:1}],baslik:function(r){return r[0];},alt:function(r){return r[1]+"–"+r[2];}},
  "Ayarlar":{ad:"Okul",bir:"Okul adı",alan:[null,{a:"Okul adı",t:"yazi",z:1}],baslik:function(r){return r[1];},alt:function(r){return r[0];}}};
 var HATA={sifre:"Şifre yanlış.",ag:"İnternete ulaşılamadı. Bağlantıyı kontrol edip yeniden deneyin.",erisim:"Panoya ulaşılamadı. Pano adresini ve dağıtım ayarını kontrol edin.",
  degismis:"Bu kaydı az önce başka biri değiştirmiş. Liste yenilendi.",mesgul:"Şu an başka biri kaydediyor. Biraz sonra yeniden deneyin.",istek:"İşlem yapılamadı."};
-var K=window.Duzen,V={},sifre="",acik="Duyurular",no=0,bekle={},foto="",mesgul=false,zaman;
+var K=window.Duzen,V={},sifre="",acik="Duyurular",no=0,bekle={},foto=[],mesgul=false,zaman;
 var ORNEK={"Duyurular":[["Duyuru","İlk gün","Son gün"],["Kütüphaneden aldığın kitapları cuma gününe kadar geri getir.","","31.12.2026"],["Kayıp eşya dolabı giriş katta.","",""]],
  "Nöbet":[["Gün","Nöbet yeri","Öğretmen"],["Pazartesi","Bahçe","Ayşe Yılmaz"],["Pazartesi","Giriş kat","Mehmet Demir"],["Salı","Bahçe","Zeynep Kaya"]],
  "Fotoğraflar":[["Bağlantı","Açıklama","İlk gün","Son gün"]],
+ "Doğum günleri":[["Ad","Sınıf","Tarih"],["Elif Arslan","2-B","05.03"],["Kerem Yıldız","4-A","17.09"]],
  "Zil":[["Ad","Başlangıç","Bitiş"],["Hazırlık","09:00","09:10"],["1. ders","09:10","09:50"],["2. ders","10:05","10:45"],["3. ders","11:05","11:45"],["4. ders","12:00","12:40"],["5. ders","13:10","13:50"],["6. ders","14:05","14:45"]],
  "Ayarlar":[["Ayar","Değer"],["Okul adı","Okulumuz"]]};
 function $(i){return document.getElementById(i);}
 function el(t,s,c){var e=document.createElement(t);if(s!=null)e.textContent=s;if(c)e.className=c;return e;}
 function aralik(a,b){return a&&b?a+" – "+b:b?"Son gün: "+b:a?"İlk gün: "+a:"Süresiz";}
-function mesaj(s,h){var m=$("mesaj");m.textContent=s;m.className=h?"hata":"";m.hidden=false;clearTimeout(zaman);zaman=setTimeout(function(){m.hidden=true;},h?6000:2500);}
+function mesaj(s,h,kal){var m=$("mesaj");m.textContent=s;m.className=h?"hata":"";m.hidden=false;clearTimeout(zaman);if(!kal)zaman=setTimeout(function(){m.hidden=true;},h?6000:2500);}
 function isoya(s){var m=/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/.exec(s||"");return m?m[3]+"-"+("0"+m[2]).slice(-2)+"-"+("0"+m[1]).slice(-2):/^\d{4}-\d\d-\d\d/.test(s||"")?s.slice(0,10):"";}
 function saatli(s){var m=/^(\d{1,2})[:.](\d\d)/.exec(s||"");return m?("0"+m[1]).slice(-2)+":"+m[2]:"";}
+
+/* ---- Doğum günü listesi okuma ---- */
+var AY=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+var AYK=AY.map(function(a){return a.toLocaleLowerCase("tr");});
+function iki(n){return("0"+n).slice(-2);}
+function gunAy(s){var m=/^(\d{1,2})[.\/](\d{1,2})/.exec(s||"");return m&&AY[m[2]-1]?+m[1]+" "+AY[m[2]-1]:s||"";}
+/* "5.03.2016", "05/03", "5 Mart 2016", "2016-03-05" → "05.03". Doğum yılı saklanmaz. */
+function tarihCoz(s){var g,a,m;s=s.trim();
+ if((m=/^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s))){a=+m[2];g=+m[3];}
+ else if((m=/^(\d{1,2})\s*[.\/-]\s*(\d{1,2})(?:\s*[.\/-]\s*(?:\d{4}|\d{2}))?(?:\s+0?0:00(?::00)?)?$/.exec(s))){g=+m[1];a=+m[2];}
+ else if((m=/^(\d{1,2})\s+([^\s\d]+)(?:\s+\d{4})?$/.exec(s))){g=+m[1];a=AYK.indexOf(m[2].toLocaleLowerCase("tr"))+1;}
+ else return"";
+ return a>=1&&a<=12&&g>=1&&g<=[31,29,31,30,31,30,31,31,30,31,30,31][a-1]?iki(g)+"."+iki(a):"";}
+function sinifCoz(s){var m=/^(\d{1,2})\s*(?:\.\s*s[ıi]n[ıi]f)?\s*[-\/. ]*\s*([A-Za-zÇĞİÖŞÜçğıöşü])(?:\s*şubesi)?$/i.exec(s.trim());return m&&+m[1]<=12?m[1]+"-"+m[2].toLocaleUpperCase("tr"):"";}
+function adDuzelt(s){s=s.replace(/\s+/g," ").trim();if(s!==s.toLocaleUpperCase("tr"))return s;
+ return s.toLocaleLowerCase("tr").replace(/(^|[\s-])(\S)/g,function(t,b,h){return b+h.toLocaleUpperCase("tr");});}
+function listeCoz(metin,sinif){
+ var iyi=[],kotu=[];
+ metin.split(/\r?\n/).forEach(function(l){
+  if(!l.trim())return;
+  var h=l.split(/[\t;,|]/),ad=[],t="",s="",m;
+  if(h.length===1){ /* ayraç yok: tarih ve sınıf yazının içinden alınır */
+   m=/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\s*[.\/-]\s*\d{1,2}\s*[.\/-]\s*\d{4}|\d{1,2}\s+(?:ocak|şubat|mart|nisan|mayıs|haziran|temmuz|ağustos|eylül|ekim|kasım|aralık)(?:\s+\d{4})?|\d{1,2}[.\/]\d{1,2}(?!\d)/i.exec(l.replace(/İ/g,"i").replace(/I/g,"ı"));
+   if(m){h=[l.slice(0,m.index),m[0],l.slice(m.index+m[0].length)];
+    var y=[];h.forEach(function(x,i){if(i===1)return y.push(x);var c=/(^|\s)(\d{1,2}\s*[-\/]\s*[A-Za-zÇĞİÖŞÜçğıöşü])(?=\s|$)/.exec(x);
+     if(c){y.push(x.slice(0,c.index),c[2],x.slice(c.index+c[0].length));}else y.push(x);});h=y.map(function(x){return tarihCoz(x)?x:x.replace(/^\s*(?:\d+[.)]?\s+)+/,"").replace(/^[\s:–-]+|[\s:–-]+$/g,"");});}
+  }
+  h.forEach(function(x){x=x.replace(/^"|"$/g,"").trim();if(!x)return;var q;
+   if(!t&&(q=tarihCoz(x))){t=q;return;}
+   if(!s&&(q=sinifCoz(x))){s=q;return;}
+   /* sıra no, okul no, T.C. no ve cinsiyet alınmaz */
+   if(/\d/.test(x)||/^(k|e|kız|erkek)$/i.test(x)||x==="KIZ")return;ad.push(x);});
+  ad=adDuzelt(ad.join(" "));
+  if(ad&&t)iyi.push([ad.slice(0,80),s||sinif,t]);else kotu.push(l.replace(/\s+/g," ").trim());});
+ return{iyi:iyi,kotu:kotu};}
+window.listeCoz=listeCoz;
 
 /* ---- Sunucu ---- */
 window.yanit=function(n,t){var f=bekle[n];delete bekle[n];var o;try{o=JSON.parse(t);}catch(e){o={hata:"erisim"};}if(f)f(o);};
 function gonder(i,f){i.sifre=sifre;if(!K)return setTimeout(function(){f(deneme(i));},150);bekle[++no]=f;K.gonder(no,JSON.stringify(i));}
-function deneme(i){var l=ORNEK[i.sekme],k;if(i.islem==="ekle"){if(i.veri)i.yeni[0]="önizleme "+Date.now();l.push(i.yeni);}
+function deneme(i){var l=ORNEK[i.sekme],k;if(i.islem==="topluEkle"){if(i.yerine)l.length=1;i.yeniler.forEach(function(r){l.push(r);});}else if(i.islem==="ekle"){if(i.veri)i.yeni[0]="önizleme "+Date.now();l.push(i.yeni);}
  else if(l){for(k=1;k<l.length;k++)if(l[k].join("|")===i.eski.join("|")){if(i.islem==="sil")l.splice(k,1);else l[k]=i.yeni;break;}}
  return JSON.parse(JSON.stringify(ORNEK));}
 function kaydet(i,s){
@@ -62,11 +100,15 @@ function ciz(){
  $("yeni").hidden=!(K&&K.surum&&V.surum&&V.surum.duzenle>K.surum());
  $("form").hidden=true;l.hidden=false;l.innerHTML="";
  u=el("div",null,"ust");u.appendChild(el("h2",s.ad));
- if(acik!=="Ayarlar"){e=el("button","Ekle","ana");e.onclick=function(){formAc(null);};u.appendChild(e);}
+ if(acik==="Doğum günleri"){u.className="ust sar";e=el("button","Toplu ekle","ana");e.onclick=topluAc;u.appendChild(e);}
+ if(acik!=="Ayarlar"){e=el("button","Ekle",acik==="Doğum günleri"?"":"ana");e.onclick=function(){formAc(null);};u.appendChild(e);}
  l.appendChild(u);
  if(acik==="Ayarlar")r=r.filter(function(x){return x[0].toLocaleLowerCase("tr")==="okul adı";});
  if(acik==="Fotoğraflar")l.appendChild(el("p","Öğrenci görünen fotoğraflar için önce veli izni alın."));
  if(!r.length)l.appendChild(el("p","Henüz kayıt yok. Ekle düğmesine basın."));
+ if(acik==="Doğum günleri"){
+  r.sort(function(x,y){function a(z){var m=/^(\d+)[.\/](\d+)/.exec(z[2])||[0,0,0];return m[2]*100+ +m[1];}return a(x)-a(y);});
+  if(r.length>10){var A=el("label","Ara"),I=el("input");I.type="search";I.id="ara";I.oninput=function(){var v=I.value.toLocaleLowerCase("tr"),o=l.querySelectorAll(".oge"),i;for(i=0;i<o.length;i++)o[i].style.display=o[i].firstChild.textContent.toLocaleLowerCase("tr").indexOf(v)<0?"none":"";};A.appendChild(I);l.appendChild(A);}}
  if(acik==="Nöbet")GUN.forEach(function(g){var q=r.filter(function(x){return x[0].toLocaleLowerCase("tr")===g.toLocaleLowerCase("tr");});if(q.length){l.appendChild(el("h3",g));q.forEach(oge);}});
  else r.forEach(oge);
  function oge(x){var d=el("div",null,"oge"),y=el("div"),z=el("button","Düzenle");y.appendChild(el("b",s.baslik(x)));y.appendChild(el("span",s.alt(x)));z.onclick=function(){formAc(x);};d.appendChild(y);d.appendChild(z);l.appendChild(d);}
@@ -74,15 +116,17 @@ function ciz(){
 
 /* ---- Form ---- */
 function formAc(eski){
- var s=S[acik],f=$("form"),g=[],d,b;foto="";f.innerHTML="";$("liste").hidden=true;f.hidden=false;
+ var s=S[acik],f=$("form"),g=[],d,b;foto=[];f.innerHTML="";$("liste").hidden=true;f.hidden=false;
  b=el("h2",s.bir+(eski?" düzenle":" ekle"));b.style.margin="4px 0 18px";f.appendChild(b);
- if(acik==="Fotoğraflar"&&!eski){var L=el("label","Fotoğraf"),F=el("input"),O=el("img");F.type="file";F.accept="image/*";F.id="foto";O.id="onizle";O.alt="Seçilen fotoğraf";O.hidden=true;
-  F.onchange=function(){if(F.files[0])kucult(F.files[0],function(u){foto=u?u.split(",")[1]:"";O.hidden=!u;if(u)O.src=u;else mesaj("Bu fotoğraf açılamadı. Başka bir fotoğraf seçin.",true);});};
-  L.appendChild(F);f.appendChild(L);f.appendChild(O);}
+ if(acik==="Fotoğraflar"&&!eski){var L=el("label","Fotoğraflar "),F=el("input"),O=el("img");F.type="file";F.accept="image/*";F.multiple=true;L.appendChild(el("small","(birden çok seçebilirsiniz)"));F.id="foto";O.id="onizle";O.alt="Seçilen ilk fotoğraf";O.hidden=true;
+  F.onchange=function(){foto=[].slice.call(F.files,0,30);O.hidden=true;yazi.textContent=foto.length?foto.length+" fotoğraf seçildi."+(F.files.length>30?" Bir seferde en çok 30 fotoğraf yüklenir.":"")+(foto.length>1?" Açıklama ve tarihler hepsine uygulanır.":""):"";
+   if(foto[0])kucult(foto[0],function(u){O.hidden=!u;if(u)O.src=u;});};
+  L.appendChild(F);f.appendChild(L);var yazi=el("p",null,"ipucu");yazi.id="fotoSayi";f.appendChild(yazi);f.appendChild(O);}
  s.alan.forEach(function(a,i){if(!a)return;var l=el("label",a.a+" "),e,v=eski?eski[i]:"";
   if(a.t==="tarih")l.appendChild(el("small","(isteğe bağlı)"));
   if(a.t==="uzun")e=el("textarea");else if(a.t==="gun"){e=el("select");GUN.forEach(function(x){e.appendChild(el("option",x));});}else e=el("input");
   if(a.t==="tarih"){e.type="date";v=isoya(v);}if(a.t==="saat"){e.type="time";v=saatli(v);}
+  if(a.t==="gunay"){l.appendChild(el("small","(gün.ay, örnek: 05.03)"));e.maxLength=20;}
   if(a.t==="uzun")e.maxLength=300;else if(a.t==="yazi")e.maxLength=80;
   if(v||a.t!=="gun")e.value=v;e.id="alan"+i;l.appendChild(e);f.appendChild(l);g[i]=e;});
  d=el("div",null,"dugme");b=el("button","Kaydet","ana");d.appendChild(b);
@@ -92,12 +136,43 @@ function formAc(eski){
  f.onsubmit=function(e){e.preventDefault();
   var y=s.alan.map(function(a,i){if(!a)return eski?eski[i]:"";var v=g[i].value.trim();return a.t==="tarih"&&v?v.split("-").reverse().join("."):v;}),i;
   for(i=0;i<y.length;i++)if(s.alan[i]&&s.alan[i].z&&!y[i])return mesaj(s.alan[i].a+" boş bırakılamaz.",true);
+  if(acik==="Doğum günleri"){y[2]=tarihCoz(y[2]);if(!y[2])return mesaj("Tarihi gün ve ay olarak yazın, örnek: 05.03",true);}
   if(acik==="Zil"&&y[2]<=y[1])return mesaj("Bitiş saati başlangıçtan sonra olmalı.",true);
   var p=acik==="Duyurular"?1:acik==="Fotoğraflar"?2:0;
   if(p&&y[p]&&y[p+1]&&isoya(y[p+1])<isoya(y[p]))return mesaj("Son gün, ilk günden önce olamaz.",true);
-  if(acik==="Fotoğraflar"&&!eski&&!foto)return mesaj("Önce bir fotoğraf seçin.",true);
-  var o={islem:eski?"degistir":"ekle",sekme:acik,yeni:y};if(eski)o.eski=eski;if(foto)o.veri=foto;
+  if(acik==="Fotoğraflar"&&!eski&&!foto.length)return mesaj("Önce bir fotoğraf seçin.",true);
+  if(foto.length)return fotolariYukle(foto,y);
+  var o={islem:eski?"degistir":"ekle",sekme:acik,yeni:y};if(eski)o.eski=eski;
   kaydet(o,"Kaydedildi. Pano 5 dakika içinde güncellenir.");};
+ window.scrollTo(0,0);}
+/* Fotoğraflar sırayla yüklenir; yarıda kesilirse yüklenenler kalır. */
+function fotolariYukle(l,y){
+ if(mesgul)return;mesgul=true;dugmeler(true);var i=0,tamam=0,bozuk=0;
+ function bitti(h){mesgul=false;dugmeler(false);var s=tamam+" fotoğraf yüklendi.";
+  if(tamam)ciz();
+  if(h)mesaj((tamam?s+" ":"")+(HATA[h]||HATA.istek),true);else if(bozuk)mesaj(s+" "+bozuk+" dosya açılamadı.",true);else mesaj(s);
+  if(h==="sifre")girisAc();}
+ (function sonraki(){
+  if(i>=l.length)return bitti();
+  mesaj("Yükleniyor: "+(i+1)+" / "+l.length,false,true);
+  kucult(l[i++],function(u){if(!u){bozuk++;return sonraki();}
+   gonder({islem:"ekle",sekme:"Fotoğraflar",yeni:y.slice(),veri:u.split(",")[1]},function(o){if(o.hata)return bitti(o.hata);V=o;tamam++;sonraki();});});})();}
+
+/* ---- Toplu doğum günü ---- */
+function topluAc(){
+ var f=$("form"),L,A,C,K1,Y,o,b,d,son={iyi:[],kotu:[]};f.innerHTML="";$("liste").hidden=true;f.hidden=false;
+ b=el("h2","Toplu doğum günü ekle");b.style.margin="4px 0 14px";f.appendChild(b);
+ f.appendChild(el("p","Excel'den ya da e-Okul listesinden ad, sınıf ve doğum tarihi sütunlarını kopyalayıp aşağıya yapıştırın. Her satırda bir öğrenci olsun.","ipucu"));
+ L=el("label","Liste");A=el("textarea");A.id="toplu";A.style.minHeight="190px";A.placeholder="Elif Arslan\t2-B\t05.03.2018\nKerem Yıldız\t4-A\t17.09.2016";L.appendChild(A);f.appendChild(L);
+ L=el("label","Sınıf ");L.appendChild(el("small","(listede sınıf yoksa hepsine yazılır)"));C=el("input");C.id="topluSinif";C.maxLength=20;C.placeholder="4-A";L.appendChild(C);f.appendChild(L);
+ o=el("div");o.id="ozet";o.hidden=true;f.appendChild(o);
+ L=el("label",null,"sec");Y=el("input");Y.type="checkbox";Y.id="yerine";L.appendChild(Y);L.appendChild(document.createTextNode("Eski listenin tamamını sil, yerine bunu koy"));f.appendChild(L);
+ d=el("div",null,"dugme");K1=el("button","Kaydet","ana");K1.disabled=true;d.appendChild(K1);b=el("button","Vazgeç");b.type="button";b.onclick=function(){ciz();};d.appendChild(b);f.appendChild(d);
+ A.oninput=C.oninput=function(){son=listeCoz(A.value,C.value.trim());o.innerHTML="";o.hidden=!A.value.trim();K1.disabled=!son.iyi.length;K1.textContent=son.iyi.length?son.iyi.length+" öğrenciyi kaydet":"Kaydet";
+  var u=el("ul");o.appendChild(el("b",son.iyi.length+" öğrenci bulundu"));son.iyi.forEach(function(r){u.appendChild(el("li",r[0]+(r[1]?", "+r[1]:"")+", "+gunAy(r[2])));});o.appendChild(u);
+  if(son.kotu.length){u=el("ul");o.appendChild(el("b",son.kotu.length+" satır alınmadı (ad ya da tarih yok)"));son.kotu.forEach(function(x){u.appendChild(el("li",x));});o.appendChild(u);}};
+ f.onsubmit=function(e){e.preventDefault();if(!son.iyi.length)return;if(son.iyi.length>2000)return mesaj("Bir seferde en çok 2000 öğrenci eklenebilir.",true);
+  kaydet({islem:"topluEkle",sekme:"Doğum günleri",yeniler:son.iyi,yerine:Y.checked},"Doğum günleri kaydedildi.");};
  window.scrollTo(0,0);}
 /* Fotoğraf televizyona yetecek boyuta iner; konum gibi gizli bilgiler de böylece silinir. */
 function kucult(d,f){var u=URL.createObjectURL(d),i=new Image();

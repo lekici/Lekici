@@ -36,7 +36,8 @@ public class MainActivity extends Activity {
                 if (secim != null) secim.onReceiveValue(null);
                 secim = c;
                 try {
-                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), 1);
+                    startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*")
+                        .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), 1);
                 } catch (Exception e) {
                     secim = null;
                     return false;
@@ -51,7 +52,14 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int istek, int sonuc, Intent veri) {
         if (istek == 1 && secim != null) {
-            secim.onReceiveValue(sonuc == RESULT_OK && veri != null && veri.getData() != null ? new Uri[]{veri.getData()} : null);
+            Uri[] u = null;
+            if (sonuc == RESULT_OK && veri != null) {
+                if (veri.getClipData() != null) {
+                    u = new Uri[veri.getClipData().getItemCount()];
+                    for (int i = 0; i < u.length; i++) u[i] = veri.getClipData().getItemAt(i).getUri();
+                } else if (veri.getData() != null) u = new Uri[]{veri.getData()};
+            }
+            secim.onReceiveValue(u);
             secim = null;
         }
     }

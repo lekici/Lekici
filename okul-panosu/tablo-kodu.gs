@@ -8,6 +8,7 @@ var SEKMELER = {
   "Duyurular": ["Duyuru", "İlk gün", "Son gün"],
   "Nöbet": ["Gün", "Nöbet yeri", "Öğretmen"],
   "Fotoğraflar": ["Bağlantı", "Açıklama", "İlk gün", "Son gün"],
+  "Doğum günleri": ["Ad", "Sınıf", "Tarih"],
   "Zil": ["Ad", "Başlangıç", "Bitiş"],
   "Ayarlar": ["Ayar", "Değer"]
 };
@@ -49,6 +50,19 @@ function uygula(i) {
   if (i.islem === "oku") return "";
   if (!SEKMELER.hasOwnProperty(i.sekme)) return "istek";
   var s = sayfa(i.sekme), n = SEKMELER[i.sekme].length, foto = i.sekme === "Fotoğraflar";
+  if (i.islem === "topluEkle") {
+    if (i.sekme !== "Doğum günleri" || !Array.isArray(i.yeniler) || i.yeniler.length > 2000) return "istek";
+    if (i.yerine && s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, n).clearContent();
+    var var_ = {};
+    s.getDataRange().getDisplayValues().forEach(function (r) { var_[satir(r, n).join("\u0001")] = true; });
+    var liste = i.yeniler.map(function (r) { return satir(r, n); }).filter(function (r) {
+      var a = r.join("\u0001");
+      if (!r[0] || var_[a]) return false; // aynı kayıt ikinci kez eklenmez
+      return (var_[a] = true);
+    });
+    if (liste.length) yaz(s, s.getLastRow() + 1, liste);
+    return "";
+  }
   if (i.islem === "ekle") {
     var yeni = satir(i.yeni, n);
     if (foto) {
@@ -56,7 +70,7 @@ function uygula(i) {
       var blob = Utilities.newBlob(Utilities.base64Decode(i.veri), "image/jpeg", "pano-" + new Date().getTime() + ".jpg");
       yeni[0] = "https://drive.google.com/file/d/" + klasor().createFile(blob).getId() + "/view";
     }
-    yaz(s, s.getLastRow() + 1, yeni);
+    yaz(s, s.getLastRow() + 1, [yeni]);
     return "";
   }
   // Satır eski içeriğiyle aranır: iki öğretmen aynı anda çalışırsa yanlış satır değişmez.
@@ -73,7 +87,7 @@ function uygula(i) {
   if (i.islem === "degistir") {
     var y = satir(i.yeni, n);
     if (foto) y[0] = satir(i.eski, n)[0];
-    yaz(s, no, y);
+    yaz(s, no, [y]);
     return "";
   }
   return "istek";
@@ -100,10 +114,12 @@ function sayfa(ad) {
   var t = SpreadsheetApp.getActiveSpreadsheet(), s = t.getSheetByName(ad);
   if (!s) {
     s = t.insertSheet(ad);
-    yaz(s, 1, SEKMELER[ad]);
+    yaz(s, 1, [SEKMELER[ad]]);
     s.setFrozenRows(1);
-    if (ad === "Zil") ILK_ZIL.forEach(function (z, k) { yaz(s, k + 2, z); });
-    if (ad === "Ayarlar") yaz(s, 2, ["Okul adı", "Okulumuz"]);
+    if (ad === "Zil") yaz(s, 2, ILK_ZIL);
+    // Tabloya elle yapıştırılan tarihler de yazı olarak kalsın.
+    if (ad === "Doğum günleri") s.getRange(1, 1, s.getMaxRows(), 3).setNumberFormat("@");
+    if (ad === "Ayarlar") yaz(s, 2, [["Okul adı", "Okulumuz"]]);
   }
   return s;
 }
@@ -114,10 +130,13 @@ function satir(a, n) {
   return r;
 }
 
-function yaz(s, no, r) {
-  if (no > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 1);
+function yaz(s, no, satirlar) {
+  var son = no + satirlar.length - 1, en = s.getMaxRows();
+  if (son > en) s.insertRowsAfter(en, son - en);
   // Baştaki boşluk, "=" ile başlayan yazının formül sayılmasını önler.
-  s.getRange(no, 1, 1, r.length).setNumberFormat("@").setValues([r.map(function (x) { return /^[=+]/.test(x) ? " " + x : x; })]);
+  s.getRange(no, 1, satirlar.length, satirlar[0].length).setNumberFormat("@").setValues(satirlar.map(function (r) {
+    return r.map(function (x) { return /^[=+]/.test(x) ? " " + x : x; });
+  }));
 }
 
 function bul(s, eski, n) {

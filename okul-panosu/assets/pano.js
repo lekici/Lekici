@@ -8,7 +8,7 @@ var ZIL=[["Hazırlık","09:00","09:10"],["1. ders","09:10","09:50"],["2. ders","
 var ORNEK={okul:"Okulumuz",zil:ZIL,
  nobet:[["","Bahçe","Ayşe Yılmaz"],["","Giriş kat","Mehmet Demir"],["","1. kat","Zeynep Kaya"],["","2. kat","Ali Çelik"]],
  duyuru:[{ad:"Duyuru",m:"Okuma saatimiz her sabah hazırlıkta başlıyor. Kitabını yanında getir."},{ad:"Duyuru",m:"Kayıp eşya dolabı giriş katta. Mont ve atkını kontrol etmeyi unutma!"},{ad:"Duyuru",m:"Kütüphaneden aldığın kitapları cuma gününe kadar geri getir."}],
- foto:[]};
+ foto:[],dogum:[["Elif Arslan","2-B",""],["Kerem Yıldız","4-A",""]]};
 var V=ORNEK,ornekMi=true,deneme="",donus=0;
 function $(i){return document.getElementById(i);}
 function iki(n){return(n<10?"0":"")+n;}
@@ -32,9 +32,9 @@ function foto(u){var m=/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*?id=)([
  if(m)return window.Pano&&window.Pano.foto?window.Pano.foto(m[1]):"";return/^https:\/\//.test(u)?u:"";}
 function veriAl(o){
  var a=sekme(o.Ayarlar,["Ayar","Değer"]),z=sekme(o.Zil,["Ad","Başlangıç","Bitiş"]),n=sekme(o["Nöbet"],["Gün","Nöbet yeri","Öğretmen"]),
-  d=sekme(o.Duyurular,["Duyuru","İlk gün","Son gün"]),f=sekme(o["Fotoğraflar"],["Bağlantı","Açıklama","İlk gün","Son gün"]);
+  d=sekme(o.Duyurular,["Duyuru","İlk gün","Son gün"]),f=sekme(o["Fotoğraflar"],["Bağlantı","Açıklama","İlk gün","Son gün"]),g=sekme(o["Doğum günleri"],["Ad","Sınıf","Tarih"]);
  if(!a&&!z&&!n&&!d&&!f)return;
- ornekMi=false;var y={okul:"Okulumuz",zil:ZIL,nobet:n||[],ham:d||[],hamFoto:f||[]};
+ ornekMi=false;var y={okul:"Okulumuz",zil:ZIL,nobet:n||[],ham:d||[],hamFoto:f||[],dogum:g||[]};
  (a||[]).forEach(function(x){if(x[0].toLocaleLowerCase("tr")==="okul adı"&&x[1])y.okul=x[1];});
  z=(z||[]).filter(function(x){var b=dk(x[1]),s=dk(x[2]);return x[0]&&b!==null&&s!==null&&s>b;}).sort(function(p,q){return dk(p[1])-dk(q[1]);});
  if(z.length)y.zil=z.map(function(x){return[x[0],sd(x[1]),sd(x[2])];});
@@ -43,6 +43,14 @@ function slaytlar(){
  if(ornekMi)return V.duyuru;
  var l=[];V.ham.forEach(function(x){if(x[0]&&gecerli(x,1))l.push({ad:"Duyuru",m:x[0]});});
  V.hamFoto.forEach(function(x){var u=foto(x[0]);if(u&&gecerli(x,2))l.push({f:u,m:x[1]});});return l;}
+
+/* Bugün doğanlar; pazartesi günü hafta sonu doğanlar da kutlanır. 29 Şubat, artık olmayan yıllarda 1 Mart'ta görünür. */
+function dogumlar(){
+ if(ornekMi)return V.dogum;
+ var n=simdi(),gunler={},i,d,a;
+ for(i=n.g===1?2:0;i>=0;i--){d=new Date(Date.UTC(n.yil,n.ay,n.gun-i));gunler[d.getUTCDate()+"."+(d.getUTCMonth()+1)]=1;
+  if(d.getUTCDate()===1&&d.getUTCMonth()===2&&new Date(Date.UTC(d.getUTCFullYear(),1,29)).getUTCMonth()!==1)gunler["29.2"]=1;}
+ return V.dogum.filter(function(x){a=/^(\d{1,2})[.\/](\d{1,2})/.exec(x[2]);return x[0]&&a&&gunler[+a[1]+"."+ +a[2]];});}
 
 /* ---- Ekran ---- */
 var SURE=12000,sira=0,simdiki=null,bekleyen=null,sayac=null,dik=false;
@@ -75,14 +83,18 @@ function sayfalar(){
  if(d.bitti)g=g===5?1:g+1;if(g===0||g===6)g=1;
  l=V.nobet.filter(function(x){return x[2]&&(ornekMi||x[0].toLocaleLowerCase("tr")===GUN[g].toLocaleLowerCase("tr"));});
  for(i=0;i<l.length;i+=5)r.push({t:"nobet",ad:g===n.g?"Bugünün nöbetçileri":GUN[g]+" nöbetçileri",l:l.slice(i,i+5)});
+ l=dogumlar();for(i=0;i<l.length;i+=6)r.push({t:"dogum",cok:l.length>1,l:l.slice(i,i+6)});
  slaytlar().forEach(function(x){r.push(x.f?{t:"foto",f:x.f,m:x.m}:{t:"duyuru",m:x.m});});
  return r;}
+var BALON='<svg viewBox="0 0 220 300" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="2.5"><path d="M70 150Q90 220 110 296"/><path d="M150 130Q135 220 110 296"/><path d="M110 210Q104 250 110 296"/></g><ellipse cx="66" cy="96" rx="44" ry="54" fill="#FFC531"/><ellipse cx="154" cy="76" rx="44" ry="54" fill="#fff"/><ellipse cx="110" cy="158" rx="42" ry="52" fill="#0B4A4F"/><g fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75"><path d="M40 84Q44 64 58 58"/><path d="M84 148Q88 128 102 122"/></g><path d="M128 64Q132 44 146 38" fill="none" stroke="#FFC531" stroke-width="6" stroke-linecap="round"/></svg>';
 function yap(x){
  var k=el("section",null,"sayfa "+x.t),g,p;
  if(x.t==="zil"){
   g=el("div",null,"orta");[["durum"],["kalanAd"],["kalan"]].forEach(function(q){p=el("div");p.id=q[0];g.appendChild(p);});k.appendChild(g);
   g=el("div");g.id="gun";V.zil.forEach(function(z){var d=el("div"),i=el("i");i.appendChild(el("i"));d.appendChild(i);d.appendChild(el("b",z[0]));d.appendChild(el("div",z[1]+"–"+z[2]));g.appendChild(d);});k.appendChild(g);
  }else if(x.t==="nobet"){k.appendChild(el("h2",x.ad));x.l.forEach(function(q){var s=el("div",null,"satir");s.appendChild(el("span",q[1]));s.appendChild(el("b",q[2]));k.appendChild(s);});
+ }else if(x.t==="dogum"){k.innerHTML=BALON;g=el("div",null,"isim");g.appendChild(el("h2",x.cok?"İyi ki doğdunuz!":"İyi ki doğdun!"));
+  x.l.forEach(function(q){var s=el("div",null,x.l.length>3?"kisi az":"kisi");s.appendChild(el("b",q[0]));if(q[1])s.appendChild(el("span",q[1]));g.appendChild(s);});k.appendChild(g);
  }else if(x.t==="duyuru"){k.appendChild(el("h2","Duyuru"));k.appendChild(el("p",x.m));
  }else{k.appendChild(x.resim);if(x.m)k.appendChild(el("div",x.m,"alt"));}
  return k;}

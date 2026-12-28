@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
 <title>Okul panosu</title>
-<meta name="claude:search" content="Okul koridorundaki televizyon için dijital pano. Saati, kaçıncı derste olunduğunu, zile kalan süreyi, nöbetçi öğretmenleri, duyuruları ve fotoğrafları kayan tam ekran sayfalar hâlinde gösterir. Ders sırasında koyu petrol, teneffüste sarı zemine döner.">
+<meta name="claude:search" content="Okul koridorundaki televizyon için dijital pano. Saati, kaçıncı derste olunduğunu, zile kalan süreyi, nöbetçi öğretmenleri, doğum günlerini, duyuruları ve fotoğrafları kayan tam ekran sayfalar hâlinde gösterir. Ders sırasında koyu petrol, teneffüste sarı zemine döner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:Fredoka;font-weight:600;src:url(fonts/fredoka-latin-600-normal.woff) format('woff');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+20AC}
@@ -52,6 +52,13 @@ h1{flex:1 1 0;min-width:0;font:600 2.7rem/1.1 Fredoka,sans-serif}
 #ayak{flex:none;display:flex;align-items:center;justify-content:space-between;margin-top:1rem;min-height:1.6rem;font-size:1.15rem}
 #nokta i{display:inline-block;width:1rem;height:1rem;border-radius:1rem;background:currentColor;opacity:.35;margin-left:.6rem}
 #nokta i.acik{width:2.6rem;opacity:1}
+.dogum{background-color:#B4235A;color:#fff}
+.dogum svg{position:absolute;right:4rem;bottom:0;width:27rem;height:38rem}
+.isim{position:absolute;top:0;bottom:0;left:4rem;right:33rem;display:flex;flex-direction:column;justify-content:center}
+.isim h2{font-size:6rem;color:#FFC531;margin-bottom:1.6rem}
+.kisi{font-size:4.4rem;line-height:1.35}
+.kisi span{font-size:.62em;margin-left:1.4rem;white-space:nowrap}
+.kisi.az{font-size:3rem}
 /* Teneffüs: ekranın rengi uzaktan fark edilsin */
 body.ara{background:#FFC531;color:#1F1A05}
 body.ara .zil .orta div:first-child,body.ara .zil .simdi{color:#1F1A05}
@@ -72,6 +79,10 @@ body.dik .zil .orta div:nth-child(3){font-size:15rem}
 body.dik .zil .orta div.uzun{font-size:11rem}
 body.dik .zil .orta div.soz{font-size:4rem}
 body.dik .nobet,body.dik .duyuru{padding:2.4rem}
+body.dik .dogum svg{width:16rem;height:22rem;right:1.5rem}
+body.dik .isim{left:2.4rem;right:2.4rem;justify-content:flex-start;top:2.4rem}
+body.dik .isim h2{font-size:4.2rem}
+body.dik .kisi,body.dik .kisi.az{font-size:2.6rem}
 body.dik .satir{font-size:2.4rem}
 @media (prefers-reduced-motion:reduce){.sayfa.akar{-webkit-transition:none;transition:none}}
 </style></head><body>
