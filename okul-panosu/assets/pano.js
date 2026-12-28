@@ -9,7 +9,7 @@ var ORNEK={okul:"Okulumuz",zil:ZIL,
  nobet:[["","Bahçe","Ayşe Yılmaz"],["","Giriş kat","Mehmet Demir"],["","1. kat","Zeynep Kaya"],["","2. kat","Ali Çelik"]],
  duyuru:[{ad:"Duyuru",m:"Okuma saatimiz her sabah hazırlıkta başlıyor. Kitabını yanında getir."},{ad:"Duyuru",m:"Kayıp eşya dolabı giriş katta. Mont ve atkını kontrol etmeyi unutma!"},{ad:"Duyuru",m:"Kütüphaneden aldığın kitapları cuma gününe kadar geri getir."}],
  foto:[],dogum:[["Elif Arslan","2-B",""],["Kerem Yıldız","4-A",""]]};
-var SURE=12000,V=ORNEK,ornekMi=true,deneme="",donus=0;
+var SURE=5000,V=ORNEK,ornekMi=true,deneme="",donus=0;
 function $(i){return document.getElementById(i);}
 function iki(n){return(n<10?"0":"")+n;}
 function yaz(e,s){if(e.textContent!==s)e.textContent=s;}
@@ -117,7 +117,7 @@ function goster(i,yon,deneme2){
   r=bekleyen=new Image();r.alt=x.m||"";
   r.onload=function(){if(bekleyen!==r)return;x.resim=r;gec(l,i,yon);};
   r.onerror=function(){if(bekleyen!==r)return;if((deneme2||0)<l.length)goster(i+(yon||1),yon||1,(deneme2||0)+1);};
-  r.src=x.f;sayac=setTimeout(function(){bekleyen=null;goster(i+1,1);},SURE);return;}
+  r.src=x.f;sayac=setTimeout(function(){bekleyen=null;goster(i+1,1);},12000);return;}
  gec(l,i,yon);}
 function gec(l,i,yon){
  var kap=$("kap"),eski=simdiki,yeni,j,n;

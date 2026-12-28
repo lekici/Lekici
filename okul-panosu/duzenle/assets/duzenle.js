@@ -121,8 +121,8 @@ function ciz(){
 var SAYFA=["Zil sayacı","Nöbetçiler","Doğum günleri","Duyurular","Fotoğraflar"],ZAMAN=["Her zaman","Derste","Teneffüste","Okul dışında"],SN=[5,8,12,15,20,30,45,60];
 function akisCiz(l){
  var r=[],var_={},ay={},kap=el("div"),e,L,I;
- (V["Akış"]||[]).slice(1).forEach(function(x){if(SAYFA.indexOf(x[0])<0||var_[x[0]])return;var_[x[0]]=1;r.push({ad:x[0],g:x[1]!=="Hayır",sn:parseInt(x[2],10)||12,z:ZAMAN.indexOf(x[3])<0?ZAMAN[0]:x[3]});});
- SAYFA.forEach(function(x){if(!var_[x])r.push({ad:x,g:true,sn:12,z:ZAMAN[0]});});
+ (V["Akış"]||[]).slice(1).forEach(function(x){if(SAYFA.indexOf(x[0])<0||var_[x[0]])return;var_[x[0]]=1;r.push({ad:x[0],g:x[1]!=="Hayır",sn:parseInt(x[2],10)||5,z:ZAMAN.indexOf(x[3])<0?ZAMAN[0]:x[3]});});
+ SAYFA.forEach(function(x){if(!var_[x])r.push({ad:x,g:true,sn:5,z:ZAMAN[0]});});
  (V.Ayarlar||[]).slice(1).forEach(function(x){ay[x[0]]=x[1];});
  e=el("div",null,"ust");e.appendChild(el("h2","Akış"));l.appendChild(e);
  l.appendChild(el("p","Sayfalar panoda bu sırayla döner. Kaydetmeden değişmez.","ipucu"));l.appendChild(kap);
